@@ -2,11 +2,16 @@
 
 # MobAtlas · Следопыт
 
-Атлас добычи, экипировки и заданий для **WoW Forever**: что падает с мобов и боссов, с каким шансом, где взять вещь получше для твоего спека и что делать дальше. **Бета 0.8.0.**
+Атлас добычи, экипировки и заданий для **WoW Forever**: что падает с мобов и боссов, с каким шансом, где взять вещь получше для твоего спека и что делать дальше. **Бета 0.8.1.**
 
-A loot atlas, gear finder and character helper for **WoW Forever**: what creatures and bosses drop, how often, where to get a better item for your spec, and what to do next. **Beta 0.8.0.**
+A loot atlas, gear finder and character helper for **WoW Forever**: what creatures and bosses drop, how often, where to get a better item for your spec, and what to do next. **Beta 0.8.1.**
 
 [**Скачать / Download**](https://github.com/Simplepres/MobAtlas/releases/latest) · [Скриншоты / Gallery](#скриншоты--gallery) · [Сообщить о баге / Report an issue](https://github.com/Simplepres/MobAtlas/issues)
+
+## Что нового в 0.8.1
+
+- **Новый вид окон.** Тёмно-синее стекло с золотыми заголовками и рамками вместо коричневого пергамента: ярче, контрастнее, названия вещей в цветах качества читаются лучше.
+- **Темы оформления переехали в Quiet Blue.** Выбор тем и перестройка интерфейса теперь в аддоне Quiet Blue, а MobAtlas отвечает за добычу и подбор вещей. Настройки стали короче.
 
 ## Что нового в 0.8.0
 
@@ -14,8 +19,12 @@ A loot atlas, gear finder and character helper for **WoW Forever**: what creatur
 - **Подбор вещей с учётом пассивок.** Учитываются эффекты «Если на персонаже»: урон от тьмы для жреца тьмы, огня и льда для мага, исцеление, проценты меткости, крита, уклонения. Меткость сверх нужной (с учётом талантов вроде «Средоточия тьмы» и «Точности») ценится меньше.
 - **Оценка вещей во всех подсказках.** Вещь в сумке, награда за задание или ссылка в чате показывают, лучше ли она надетой для твоего спека. Выключается в настройках.
 - **Окно «Персонаж».** Опыт и отдых, золото за сессию, прочность, место в сумках, время в игре, профессии с подсказкой про следующего учителя, короткий список «что дальше» и другие персонажи. У торговца есть кнопки «Продать серое» и «Починить». Открыть: Shift+клик по книжке, ПКМ → «Персонаж» или `/mobatlas hero`.
-- **Шесть тем оформления.** «Фолиант» (как раньше), «Чистый», «Полночь», «Кузня», «Роща», «Иней». Выбор в настройках, сохраняется для всех персонажей.
 - **Исправления.** Выпадающие списки настроек больше не перекрывают друг друга. Профессии видны, даже если раздел навыков свёрнут. Стрелки к редким мобам и значки «▾», которых не было в шрифте, заменены. Цена у торговца с особой валютой читается верно.
+
+## What’s new in 0.8.1
+
+- **New window look.** Deep blue glass with gold headings and borders instead of brown parchment: brighter, with more contrast, so quality-coloured item names read better.
+- **Themes moved to Quiet Blue.** Theme choice and interface restyling now live in the Quiet Blue addon, and MobAtlas focuses on loot and gear. Settings are shorter.
 
 ## What’s new in 0.8.0
 
@@ -23,7 +32,6 @@ A loot atlas, gear finder and character helper for **WoW Forever**: what creatur
 - **Gear scoring with passives.** Equip effects count: Shadow damage for Shadow priests, Fire and Frost for mages, healing, and percent hit, crit and dodge. Hit beyond what you need (including talents such as Shadow Focus and Precision) is worth less.
 - **Item scores in every tooltip.** Items in bags, quest rewards and chat links show whether they beat what you wear for your spec. You can turn this off in settings.
 - **Character window.** XP and rest, gold this session, durability, bag space, time played, professions with the next trainer rank, a short “next steps” list and your other characters. At a merchant you get Sell grey items and Repair. Open it with Shift-click on the book, right-click → Character, or `/mobatlas hero`.
-- **Six themes.** Folio (the original), Clean, Midnight, Forge, Grove and Frost. Pick one in settings; it is shared by all characters.
 - **Fixes.** Settings drop-downs no longer overlap. Professions show even when the skills header is collapsed. Rare-creature arrows and drop-down marks that the font could not draw were replaced. Prices for items bought with special currency read correctly.
 
 **Цены аукциона / Auction prices.** MobAtlas не читает аукцион, поэтому неверные цены аукциона в других аддонах с ним не связаны. MobAtlas does not read the auction house, so wrong auction prices in other addons are not caused by it.
@@ -32,9 +40,9 @@ A loot atlas, gear finder and character helper for **WoW Forever**: what creatur
 
 ## Установка / Install
 
-Распакуй **MobAtlas-0.8.0.zip** в `Interface/AddOns/` клиента Forever и полностью перезапусти WoW (новые файлы и текстуры не подхватываются через `/reload`). Открой атлас через книжку у миникарты или `/mobatlas`. ПКМ по книжке открывает отслеживание, Shift+клик открывает окно персонажа.
+Распакуй **MobAtlas-0.8.1.zip** в `Interface/AddOns/` клиента Forever и полностью перезапусти WoW (новые файлы и текстуры не подхватываются через `/reload`). Открой атлас через книжку у миникарты или `/mobatlas`. ПКМ по книжке открывает отслеживание, Shift+клик открывает окно персонажа.
 
-Extract **MobAtlas-0.8.0.zip** into the Forever client’s `Interface/AddOns/` folder and fully restart WoW (new files and textures are not picked up by `/reload`). Click the minimap book or type `/mobatlas`. Right-click the book for tracking, Shift-click for the character window.
+Extract **MobAtlas-0.8.1.zip** into the Forever client’s `Interface/AddOns/` folder and fully restart WoW (new files and textures are not picked up by `/reload`). Click the minimap book or type `/mobatlas`. Right-click the book for tracking, Shift-click for the character window.
 
 macOS, из терминала: ставит текущую версию с GitHub, а прежнюю папку аддона сохраняет в домашней папке. Настройки и находки в `WTF` не трогаются.
 
@@ -43,12 +51,6 @@ macOS, from Terminal: installs the current version from GitHub and keeps the old
 ```sh
 cd "$HOME/Documents/World of Warcraft/_forever_/Interface/AddOns" && curl -fL -o /tmp/MobAtlas-main.zip https://github.com/Simplepres/MobAtlas/archive/refs/heads/main.zip && rm -rf /tmp/MobAtlas-main && unzip -q /tmp/MobAtlas-main.zip -d /tmp && { [ ! -d MobAtlas ] || mv MobAtlas "$HOME/MobAtlas-backup-$(date +%Y%m%d-%H%M)"; } && cp -R /tmp/MobAtlas-main/MobAtlas . && grep Version MobAtlas/MobAtlas.toc
 ```
-
-## Темы оформления / Themes
-
-Превью цветов и текстур, не скриншот из игры. / A preview of colours and textures, not an in-game screenshot.
-
-![Превью тем оформления / Theme preview](docs/images/themes-preview.webp)
 
 ## Скриншоты / Gallery
 

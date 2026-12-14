@@ -1,3 +1,10 @@
+## MobAtlas 0.8.1 Beta
+
+- Новый вид окон: тёмно-синее стекло с золотыми заголовками и рамками вместо пергамента.
+- Выбор тем оформления убран: темы и перестройка интерфейса переехали в аддон Quiet Blue, настройки стали короче.
+- New window look: deep blue glass with gold headings and borders instead of parchment.
+- Themes removed: theme choice and interface restyling moved to the Quiet Blue addon, and settings are shorter.
+
 ## MobAtlas 0.8.0 Beta
 
 - Добыча: общий мировой дроп отделён от добычи моба; шансы Classic у боссов не теряются; шанс по малой выборке помечен «~ · мало данных»; шкуры и кража не пишутся как дроп с моба; цена вещей за особую валюту читается верно.
