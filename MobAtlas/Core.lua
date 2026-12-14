@@ -7,15 +7,54 @@ function A:Safe(fn,...)
  if type(fn)~='function' then return end
  local ok,a,b,c,d,e,f,g,h=pcall(fn,...);if ok then return a,b,c,d,e,f,g,h end
 end
+-- Skill lines hidden under a collapsed header are not returned by the classic API.
+-- Expand collapsed headers for one read and restore them, so a folded "Professions"
+-- section in the character pane no longer hides the player's trades.
+local professionIDs={['First Aid']=129,Blacksmithing=164,Leatherworking=165,Alchemy=171,Herbalism=182,Cooking=185,Mining=186,Tailoring=197,Engineering=202,Enchanting=333,Fishing=356,Skinning=393,
+ ['Первая помощь']=129,['Кузнечное дело']=164,['Кожевничество']=165,['Алхимия']=171,['Травничество']=182,['Кулинария']=185,['Горное дело']=186,['Портняжное дело']=197,['Инженерное дело']=202,['Наложение чар']=333,['Рыбная ловля']=356,['Снятие шкур']=393}
+A.professionIDs=professionIDs
+function A:SkillLines(force)
+ local now=self:Safe(GetTime) or 0
+ if not force and self.skillCache and not self.skillCacheDirty then return self.skillCache end
+ local lines={}
+ if GetNumSkillLines and GetSkillLineInfo then
+  local reopened={}
+  local i=1
+  while i<=(self:Safe(GetNumSkillLines) or 0) and i<200 do
+   local name,header,expanded=self:Safe(GetSkillLineInfo,i)
+   if header and not expanded and ExpandSkillHeader and not (InCombatLockdown and InCombatLockdown()) then
+    reopened[#reopened+1]=name;self.skillEchoUntil=now+1;self:Safe(ExpandSkillHeader,i)
+   end
+   i=i+1
+  end
+  local section
+  for j=1,(self:Safe(GetNumSkillLines) or 0) do
+   local name,header,_,rank,temp,modifier,maxRank=self:Safe(GetSkillLineInfo,j)
+   if header then section=name
+   elseif type(name)=='string' then lines[#lines+1]={name=name,rank=tonumber(rank) or 0,max=tonumber(maxRank) or 0,bonus=(tonumber(temp) or 0)+(tonumber(modifier) or 0),section=section,id=professionIDs[name]} end
+  end
+  if #reopened>0 and CollapseSkillHeader then
+   local restore={};for _,name in ipairs(reopened) do restore[name]=true end
+   for j=(self:Safe(GetNumSkillLines) or 0),1,-1 do
+    local name,header,expanded=self:Safe(GetSkillLineInfo,j)
+    if header and expanded and restore[name] then restore[name]=nil;self:Safe(CollapseSkillHeader,j) end
+   end
+  end
+ end
+ self.skillCache=lines;self.skillCacheDirty=nil
+ return lines
+end
+function A:SkillLinesChanged()
+ local now=self:Safe(GetTime) or 0
+ if self.skillEchoUntil and now<=self.skillEchoUntil then return false end
+ self.skillCacheDirty=true;return true
+end
 function A:Professions()
  local result={}
  if GetProfessions and GetProfessionInfo then for _,idx in pairs({GetProfessions()}) do local _,_,_,_,_,_,id=GetProfessionInfo(idx);if id then result[id]=true end end end
- if GetNumSkillLines and GetSkillLineInfo then
-  for i=1,GetNumSkillLines() do local name,header=GetSkillLineInfo(i);if not header then
-   for id,pname in pairs(self.profNames) do if name==pname then result[id]=true end end
-   local english={['First Aid']=129,Blacksmithing=164,Leatherworking=165,Alchemy=171,Cooking=185,Tailoring=197,Engineering=202,Enchanting=333}
-   if english[name] then result[english[name]]=true end
-  end end
+ for _,line in ipairs(self:SkillLines()) do
+  for id,pname in pairs(self.profNames) do if line.name==pname then result[id]=true end end
+  if line.id then result[line.id]=true end
  end
  return result
 end
@@ -421,7 +460,9 @@ function A:Loot(id,skills,forceSpecial,includeRareFinds,rareOnly,ignoreClass)
    local copy={};for i=1,8 do copy[i]=entry[i] end;copy.alternatives={entry};copy.priority=priority;unique[entry[1]]=copy
   else
    local alternatives=previous.alternatives;alternatives[#alternatives+1]=entry
-   if priority>previous.priority then local copy={};for i=1,8 do copy[i]=entry[i] end;copy.alternatives=alternatives;copy.priority=priority;unique[entry[1]]=copy end
+   -- Same evidence tier: a measured rate beats an unmeasured reference link.
+   local better=priority>previous.priority or priority==previous.priority and (previous[3] or -1)<0 and (entry[3] or -1)>=0
+   if better then local copy={};for i=1,8 do copy[i]=entry[i] end;copy.alternatives=alternatives;copy.priority=priority;unique[entry[1]]=copy end
   end
  end end
  local direct=0
@@ -443,11 +484,23 @@ function A:Loot(id,skills,forceSpecial,includeRareFinds,rareOnly,ignoreClass)
   end
   if (forceSpecial or self.db.specialFirst) and not (mob and mob.vendor) then local ar,br=self:SpecialRank(a[1]),self:SpecialRank(b[1]);if ar~=br then return ar>br end end
   if (mob and mob.vendor or self.db.sort=='quality') and aq~=bq then return aq>bq end
-  if a[3]~=b[3] then return a[3]>b[3] end
+  local ar,br=self:SortRate(a),self:SortRate(b)
+  if ar~=br then return ar>br end
   if aq~=bq then return aq>bq end
   return a[1]<b[1]
  end)
  return out,direct
+end
+-- Ranking value for a drop rate. Observed Forever rates use the lower bound of a
+-- 90% Wilson interval, so 1 drop in 3 windows does not outrank 30 in 85.
+function A:SortRate(entry)
+ local rate=entry[3] or -1
+ if entry[2]~=4 or rate<0 then return rate end
+ local k,n=tonumber(entry[5]),tonumber(entry[6])
+ if not k or not n or n<=0 then return rate end
+ local z=1.645;local p=k/n;local z2=z*z
+ local low=(p+z2/(2*n)-z*math.sqrt(p*(1-p)/n+z2/(4*n*n)))/(1+z2/n)
+ return math.max(0,low)*100
 end
 function A:Chance(entry)
  if entry[2]==10 then return 'Награда за задание' end
@@ -466,7 +519,10 @@ function A:Chance(entry)
  end
  if entry[2]==4 then
   local historical=entry[8] and self.foreverAsOf and entry[8]~=self.foreverAsOf:sub(1,10)
-  return string.format('%.3g%% · Forever',entry[3])..(historical and (' · архив '..entry[8]) or '')
+  local drops,windows=tonumber(entry[5]),tonumber(entry[6])
+  -- Most observed rates rest on one or two drops. Say so instead of presenting 1/3 as a firm 33%.
+  local thin=drops and windows and (drops<3 or windows<20)
+  return (thin and '≈' or '')..string.format('%.3g%% · Forever',entry[3])..(thin and (' · мало данных '..drops..'/'..windows) or '')..(historical and (' · архив '..entry[8]) or '')
  end
  if entry[3]<0 then return 'шанс неизвестен' end
  return string.format('%.4g%% · Classic',entry[3])
@@ -583,9 +639,15 @@ A.events:SetScript('OnEvent',function(_,event,arg,success)
    A:RefreshSettings();A:Invalidate()
    if A.atlas and A.atlas:IsShown() then A:RefreshAtlas() end
   end
+ elseif event=='SKILL_LINES_CHANGED' and A.db then
+  if A:SkillLinesChanged() then
+   A:Invalidate()
+   if A.atlas and A.atlas:IsShown() then A:RefreshAtlas() end
+   if A.RefreshOverview then A:RefreshOverview() end
+  end
  elseif event=='PLAYER_LOGIN' then A:Init()
  elseif A.db and (event=='QUEST_LOG_UPDATE' or event=='QUEST_ACCEPTED' or event=='QUEST_TURNED_IN') then A:QuestLogChanged(event)
- elseif A.db and (event=='LOOT_OPENED' or event=='LOOT_READY' or event=='LOOT_SLOT_CHANGED') then A:CaptureLoot()
+ elseif A.db and (event=='LOOT_OPENED' or event=='LOOT_READY' or event=='LOOT_SLOT_CHANGED') then A:CaptureLoot(event)
  elseif A.db and (event=='MERCHANT_SHOW' or event=='MERCHANT_UPDATE') then A:CaptureMerchant()
  elseif A.db then
   A:Invalidate()
@@ -653,6 +715,15 @@ function A:ApplyCatalog()
  end
  local referenceEntries,sharedEntries={},{}
  local classicPools={{},{},{}}
+ -- A reference link carries no rate. When the same item is linked to many different
+ -- creatures (gems, writs, profession plans, world BoE blues), it is a shared pool,
+ -- not this creature's own loot, and must not be listed or ranked as if it were.
+ local referenceSpread={}
+ for _,c in pairs(self.catalog) do
+  local seen={}
+  for _,iid in ipairs(c.referenceLoot or {}) do if not seen[iid] then seen[iid]=true;referenceSpread[iid]=(referenceSpread[iid] or 0)+1 end end
+ end
+ self.sharedReferenceThreshold=self.sharedReferenceThreshold or 8
  for id,c in pairs(self.catalog) do
   local mob=self.mobs[id]
   if mob or c.vendor or c.referenceLoot or c.reportedLoot then
@@ -672,7 +743,8 @@ function A:ApplyCatalog()
    for _,iid in ipairs(c.reportedLoot or {}) do if self.items[iid] and not reports[iid] then mob.loot[#mob.loot+1]={iid,14,-1,false} end end
    for _,iid in ipairs(c.referenceLoot or {}) do if not existing[iid] then
     -- Catalog entries have no NPC-specific rate or counters and are read-only.
-    local shared=((self.commonWorldItems or {})[iid] or conditional[iid] and not direct[iid])==true
+    local spread=(referenceSpread[iid] or 0)>=self.sharedReferenceThreshold
+    local shared=((self.commonWorldItems or {})[iid] or (spread or conditional[iid]) and not direct[iid])==true
     local pool=shared and sharedEntries or referenceEntries
     local entry=pool[iid]
     if not entry then entry={iid,7,-1,shared};pool[iid]=entry end
@@ -705,9 +777,15 @@ function A:CaptureMerchant()
   if iid then
    local info=self:Safe(C_MerchantFrame and C_MerchantFrame.GetItemInfo,i)
    if type(info)~='table' then
-    local name,texture,price,quantity,stock,usable,extended=self:Safe(GetMerchantItemInfo,i)
-    info={name=name,texture=texture,price=price,stackCount=quantity,numAvailable=stock,hasExtendedCost=extended}
+    -- Modern clients return isPurchasable before isUsable, so the 7th value is not
+    -- the extended-cost flag. GetMerchantItemCostInfo answers that question directly.
+    local name,texture,price,quantity,stock=self:Safe(GetMerchantItemInfo,i)
+    info={name=name,texture=texture,price=price,stackCount=quantity,numAvailable=stock}
    end
+   local costs=self:Safe(GetMerchantItemCostInfo,i)
+   if type(costs)=='number' and costs>0 then info.hasExtendedCost=true end
+   info.hasExtendedCost=info.hasExtendedCost==true
+   if type(info.price)~='number' then info.price=-1 end
    local item={name=info.name or ('Предмет #'..iid),quality=-1,classID=-1,subclass=-1,prof={}}
    for key,value in pairs(self.items[iid] or {}) do item[key]=value end
    local client=self:ComparisonInfo(iid,true)

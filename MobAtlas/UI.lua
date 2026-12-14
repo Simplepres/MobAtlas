@@ -169,7 +169,7 @@ function A:ShowTooltip(pin,force)
    local specialRank,specialName=self:SpecialRank(e[1]);local first=not e[4] and specialRank>0
    for j=start+1,start+(pin.page-1)*n+i-1 do if self:SpecialRank(rows[j][1])==specialRank then first=false;break end end
    r.special=first and specialName or nil;r.tint:SetColorTexture(c[1],c[2],c[3],first and .14 or 0)
-   r.meta:SetText((e[4] and 'Общий / условный · справочник' or e[2]==5 and 'У продавца' or (e[3]<0 and not e[4] and e[2]~=8 and e[2]~=14 and 'Шанс не измерен' or self:Chance(e)))..(e[2]==2 and ' · шкуры' or e[2]==3 and ' · кража' or ''))
+   r.meta:SetText(self:LootRowMeta(e))
    r.meta:SetWordWrap(false);r.entry=e
   end
  end
@@ -177,6 +177,18 @@ function A:ShowTooltip(pin,force)
  t.mobNext:SetText(pin.cell.vendor and 'К торговцам' or 'К группе мобов')
  t.sharedLoot:SetText(pin.sharedLoot and 'Добыча моба' or ('Общий дроп ('..shared..')'))
  self:LayoutLootCard(pin,shown,pages,#pin.cell.ids>1,limited,shared>0);t:Show()
+end
+-- Loot methods without a chance (vendor stock, quest rewards, crafting, containers)
+-- describe the source instead of claiming that a drop chance was not measured.
+local chanceMethods={[1]=true,[2]=true,[3]=true,[4]=true,[7]=true,[9]=true,[12]=true}
+function A:LootRowMeta(e)
+ local text
+ if e[4] then text='Общий / условный · справочник'
+ elseif e[2]==5 then text='У продавца'
+ elseif e[2]==6 then text='У продавца · '..self:Chance(e)
+ elseif chanceMethods[e[2]] and e[3]<0 then text='Шанс не измерен'
+ else text=self:Chance(e) end
+ return text..(e[2]==2 and ' · шкуры' or e[2]==3 and ' · кража' or '')
 end
 function A:CreateMinimapButton()
  if not Minimap then return end
@@ -647,7 +659,8 @@ function A:AtlasSourceDescription(source)
     else detail='Купить: цена ещё неизвестна' end
    elseif method==10 then detail='Награда за задание'
    elseif method==11 then detail='Изготовление: '..source.source.name..(source.source.skill and (' · навык '..source.source.skill) or '')
-   else detail=(method==2 and 'Шкуры: ' or method==3 and 'Карманная кража: ' or 'Дроп: ')..self:Chance(source.entry) end
+   elseif method==13 then detail='Содержимое другого предмета'
+   else detail=(method==2 and 'Шкуры: ' or method==3 and 'Карманная кража: ' or method==12 and 'Сундук / объект: ' or 'Дроп: ')..self:Chance(source.entry) end
  if not source.location.mapID then detail=detail..' · нет координат' elseif source.location.kind=='entrance' then detail=detail..' · карта входа' end
  return detail
 end
