@@ -23,8 +23,8 @@ local function check(parent,text,x,y,w,action,color)
  c.caption=label(c,text,28,-5,w-28,11,color);c:SetScript('OnClick',function() action(c:GetChecked()) end);return c
 end
 function A:CreateSettings()
- local f=panel('MobAtlasSettings',UIParent,380,376);self.settings=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
- f:SetScale(math.min(1,(UIParent:GetHeight()-30)/705));tinsert(UISpecialFrames,'MobAtlasSettings')
+ local f=panel('MobAtlasSettings',UIParent,380,330);self.settings=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
+ f:SetScale(math.min(1,(UIParent:GetHeight()-30)/659));tinsert(UISpecialFrames,'MobAtlasSettings')
  label(f,'Следопыт',18,-17,300,18,{1,.76,.28})
  local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-4,-4);close:SetScript('OnClick',function() f:Hide() end)
  local function changed() self:RefreshSettings();self:Invalidate() end
@@ -58,20 +58,9 @@ function A:CreateSettings()
  self.specMenu:Hide();self.specButton:Hide()
  self.sortButton=button(f,'',18,-204,342,function() if self.db.specialFirst then self.db.specialFirst=false;self.db.sort='chance' elseif self.db.sort=='chance' then self.db.sort='quality' else self.db.specialFirst=true;self.db.sort='chance' end;changed() end)
  self.layerButton=button(f,'',18,-242,342,function() self.db.mapLayer=({all='mobs',mobs='vendors',vendors='all'})[self.db.mapLayer] or 'all';changed() end)
- label(f,'Оформление',18,-289,105,12)
- self.themeSelect=button(f,'',125,-280,235,function() toggleMenu(self.themeMenu) end)
- self.themeMenu=panel(nil,f,235,12+#self.themeOrder*34);self.themeMenu:SetPoint('TOPLEFT',self.themeSelect,'BOTTOMLEFT',0,-2);self.themeMenu:SetFrameLevel(f:GetFrameLevel()+40);self.themeMenu:EnableMouse(true)
- for i,id in ipairs(self.themeOrder) do
-  local theme=self.themes[id];local row=button(self.themeMenu,'      '..theme.name,8,-8-(i-1)*34,219,function() self.themeMenu:Hide();self:SetTheme(id) end)
-  local swatch=row:CreateTexture(nil,'OVERLAY');swatch:SetSize(14,14);swatch:SetPoint('LEFT',12,0);swatch:SetColorTexture(theme.swatch[1],theme.swatch[2],theme.swatch[3],1)
-  local accent=row:CreateTexture(nil,'OVERLAY');accent:SetSize(14,3);accent:SetPoint('BOTTOMLEFT',swatch,'BOTTOMLEFT',0,0);accent:SetColorTexture(theme.accent[1],theme.accent[2],theme.accent[3],1)
-  row:SetScript('OnEnter',function(b) GameTooltip:SetOwner(b,'ANCHOR_RIGHT');self:AddTooltipLine(GameTooltip,theme.name);self:AddTooltipLine(GameTooltip,theme.note,.8,.8,.8);GameTooltip:Show() end)
-  row:SetScript('OnLeave',function() GameTooltip:Hide() end)
- end
- self.themeMenu:Hide()
- button(f,'Дополнительно',18,-326,166,function() self:CloseSettingsMenus();self.advanced:SetShown(not self.advanced:IsShown());f:SetHeight(self.advanced:IsShown() and 705 or 376) end)
- button(f,'К карте',194,-326,166,function() local id=WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() or self:Safe(C_Map and C_Map.GetBestMapForUnit,'player');if id then local ok=self:OpenMapAt(id);if ok then f:Hide() end end end)
- self.advanced=CreateFrame('Frame',nil,f);self.advanced:SetPoint('TOPLEFT',0,-371);self.advanced:SetSize(380,322)
+ button(f,'Дополнительно',18,-280,166,function() self:CloseSettingsMenus();self.advanced:SetShown(not self.advanced:IsShown());f:SetHeight(self.advanced:IsShown() and 659 or 330) end)
+ button(f,'К карте',194,-280,166,function() local id=WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() or self:Safe(C_Map and C_Map.GetBestMapForUnit,'player');if id then local ok=self:OpenMapAt(id);if ok then f:Hide() end end end)
+ self.advanced=CreateFrame('Frame',nil,f);self.advanced:SetPoint('TOPLEFT',0,-325);self.advanced:SetSize(380,322)
  label(self.advanced,'Вещей в карточке',18,-6,150,12);self.countButtons={}
  for i,n in ipairs({3,5,7}) do self.countButtons[n]=button(self.advanced,tostring(n),205+(i-1)*52,0,46,function() self.db.visibleItems=n;changed() end) end
  self.skinButton=check(self.advanced,'Снятие шкур',18,-38,170,function(v) self.db.skinning=v;changed() end)
@@ -88,10 +77,9 @@ function A:CreateSettings()
  f:Hide();self:CreateLootCard();self:RefreshSettings()
 end
 function A:CloseSettingsMenus()
- for _,menu in ipairs({self.qualityMenu,self.profMenu,self.specMenu,self.themeMenu}) do if menu then menu:Hide() end end
+ for _,menu in ipairs({self.qualityMenu,self.profMenu,self.specMenu}) do if menu then menu:Hide() end end
 end
 function A:RefreshSettings()
- if self.themeSelect then self.themeSelect:SetText(self:Theme().name..'  v') end
  self.specButton:SetText(not self.db.specOnly and 'Спек: любой  v' or self.gearProfile and ((self.db.gearSpec and '' or 'Авто: ')..self.gearProfile[1]..'  v') or 'Спек: выбери  v')
  self.layerButton:SetText('Карта: '..(({all='мобы и торговцы',mobs='только мобы',vendors='только торговцы',none='только подземелья'})[self.db.mapLayer] or 'мобы и торговцы'))
  for _,pair in ipairs({{self.toggle,'enabled'},{self.unitButton,'unitLoot'},{self.classButton,'classOnly'},{self.skinButton,'skinning'},{self.pickButton,'pickpocket'},{self.observedButton,'observed'},{self.sharedButton,'sharedLoot'},{self.vendorLevelButton,'vendorLevel'},{self.relevantButton,'vendorRelevant'},{self.upgradeTipButton,'itemUpgrades'}}) do pair[1]:SetChecked(self.db[pair[2]]) end

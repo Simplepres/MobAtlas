@@ -1,4 +1,4 @@
-"""In English mode, the overview, theme picker and new loot labels show no Russian."""
+"""In English mode, the overview, settings and new loot labels show no Russian."""
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 import re
@@ -16,7 +16,7 @@ GetInventoryItemDurability=function(slot) if slot==1 then return 5,50 end end
 local skills={{'Professions',true,true},{'Tailoring',false,false,145,0,0,150},{'Skinning',false,false,70,0,0,75}}
 GetNumSkillLines=function() return #skills end;GetSkillLineInfo=function(i) return unpack(skills[i]) end
 A:Init();A.gearProfile=A.gearProfile or {'Shadow'}
-A:OpenOverview();A.settings:Show();A:RefreshSettings();A.themeSelect.scripts.OnClick(A.themeSelect)
+A:OpenOverview();A.settings:Show();A:RefreshSettings()
 A:NoteTimePlayed(7200,600)
 A.db.characters['Alt-Forever']={name='Alt',class='MAGE',level=40,money=500000};A:RefreshOverview()
 ''')

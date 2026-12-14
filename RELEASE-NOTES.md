@@ -1,3 +1,8 @@
+## MobAtlas 0.8.1 Beta
+
+- Выбор тем оформления убран: темы и перестройка интерфейса переехали в аддон Quiet Blue. MobAtlas выглядит как раньше («Фолиант»), настройки стали короче.
+- Themes removed: theme choice and interface restyling moved to the Quiet Blue addon. MobAtlas keeps its Folio look, and settings are shorter.
+
 ## MobAtlas 0.8.0 Beta
 
 - Добыча: общий мировой дроп отделён от добычи моба; шансы Classic у боссов не теряются; шанс по малой выборке помечен «~ · мало данных»; шкуры и кража не пишутся как дроп с моба; цена вещей за особую валюту читается верно.
