@@ -35,5 +35,14 @@ GetTalentInfo=function() return 'Shadow Focus',nil,nil,nil,5 end
 local melee,spell=A:TalentHit(shadow);assert(spell==10 and melee==0,'Shadow Focus counts as shadow spell hit')
 local _,s2=A:TalentHit({school='HOLY',weights={}});assert(s2==0,'Shadow Focus does not help holy spells')
 GetTalentInfo=function() return 'Средоточие тьмы',nil,nil,nil,3 end;local _,s3=A:TalentHit(shadow);assert(s3==6,'russian talent name')
+MOCK.class='ROGUE';A.db.gearSpec=3;A:RefreshGearProfile()
+MOCK.items[999901]={loc='INVTYPE_CHEST',level=10,stats={ITEM_MOD_AGILITY_SHORT=9},class=4,subclass=2};A.items[999901]={classID=4,subclass=2,name='Test',quality=2}
+MOCK.items[999902]={loc='INVTYPE_CHEST',level=10,stats={ITEM_MOD_AGILITY_SHORT=2},class=4,subclass=2};A.items[999902]={classID=4,subclass=2,name='Worn',quality=1}
+MOCK.equipped[5]=999902;function GetInventoryItemLink(_,slot) local id=MOCK.equipped[slot];return id and 'item:'..id end
+local lines={};local add=A.AddTooltipLine;A.AddTooltipLine=function(_,t,text) lines[#lines+1]=text end
+A:ItemUpgradeTooltip(GameTooltip,{id=999901});assert(lines[1] and lines[1]:find('^Следопыт · %+'),'bag and quest tooltips show the upgrade')
+lines={};A.db.itemUpgrades=false;A:ItemUpgradeTooltip(GameTooltip,{id=999901});assert(#lines==0,'item scores can be turned off')
+A.db.itemUpgrades=true;lines={};A:ItemUpgradeTooltip(GameTooltip,{id=2589});assert(#lines==0,'no line for non-gear')
+A.AddTooltipLine=add
 print('PASS passives')
 ''')

@@ -37,7 +37,7 @@ A:WatchRareUnit('nameplate1');assert(A.rareAlert:IsShown() and sounds==1,'alert 
 assert(not A.rareSeen[999501].point,'no NPC position -> never fabricate at player position')
 assert(A.rareAlert.icon.portraitUnit=='nameplate1','banner uses the live nameplate portrait')
 assert(A.rareGuide:IsShown() and A.rareGuide.status:GetText()=='Место появления','uncertain navigation is labeled')
-assert(A.rareGuide.arrow:GetText()=='↓','guide is relative to the character facing')
+assert(A.rareGuide.directionIndex==5,'guide is relative to the character facing')
 
 A:WatchRareUnit('nameplate1');A:RareTick();assert(sounds==1,'deduplicate repeated nameplate/target detections')
 A:UpdateRareMinimap();local mini
@@ -214,7 +214,7 @@ units.nameplate2={guid='Creature-0-1-2-3-999501-009',classification='rare',posit
 playerX=.08
 A:WatchRareUnit('nameplate2')
 local tracked=A.rareMiniByKey['guide:'..units.nameplate2.guid]
-assert(tracked.edge and tracked.entry.direction=='→','active sighting has a rim direction outside the zoomed view')
+assert(tracked.edge and tracked.entry.direction==3,'active sighting has a rim direction outside the zoomed view')
 local original=A.rareAlert.sighting
 units.nameplate3={guid='Creature-0-1-2-3-999502-010',classification='rare',position=true}
 A:WatchRareUnit('nameplate3')

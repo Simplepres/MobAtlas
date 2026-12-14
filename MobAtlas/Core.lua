@@ -1,6 +1,6 @@
 local _,A=...
 _G.MobAtlas=A
-A.version='0.7.23';A.font='Interface\\AddOns\\MobAtlas\\Art\\NotoSans-Regular.ttf'
+A.version='0.8.0';A.font='Interface\\AddOns\\MobAtlas\\Art\\NotoSans-Regular.ttf'
 A.profNames={[129]='Первая помощь',[164]='Кузнечное дело',[165]='Кожевничество',[171]='Алхимия',[185]='Кулинария',[197]='Портняжное дело',[202]='Инженерное дело',[333]='Наложение чар'}
 A.methods={[1]='Добыча',[2]='Снятие шкур',[3]='Карманная кража',[4]='Forever · способ не разделён',[5]='Продажа · справочник QuestieDB',[6]='Продажа · личное наблюдение',[7]='Добыча · справочник Forever',[8]='Личная находка · способ не определён',[9]='Classic · vMaNGOS через KB',[10]='Награда за задание',[11]='Изготовление',[12]='Сундук / объект · Classic',[13]='Содержимое предмета',[14]='Forever · сообщение игрока'}
 function A:Safe(fn,...)
@@ -452,7 +452,7 @@ function A:ScoreGear(stats,profile,itemClass,slot,level)
 end
 
 local function formatGearPercent(value)
- if math.abs(value)<.05 then return '≈ 0%' end
+ if math.abs(value)<.05 then return '~0%' end
  return math.abs(value)<10 and string.format('%+.1f%%',value) or string.format('%+.0f%%',value)
 end
 
@@ -628,7 +628,7 @@ function A:Chance(entry)
   local drops,windows=tonumber(entry[5]),tonumber(entry[6])
   -- Most observed rates rest on one or two drops. Say so instead of presenting 1/3 as a firm 33%.
   local thin=drops and windows and (drops<3 or windows<20)
-  return (thin and '≈' or '')..string.format('%.3g%% · Forever',entry[3])..(thin and (' · мало данных '..drops..'/'..windows) or '')..(historical and (' · архив '..entry[8]) or '')
+  return (thin and '~' or '')..string.format('%.3g%% · Forever',entry[3])..(thin and (' · мало данных '..drops..'/'..windows) or '')..(historical and (' · архив '..entry[8]) or '')
  end
  if entry[3]<0 then return 'шанс неизвестен' end
  return string.format('%.4g%% · Classic',entry[3])
@@ -676,7 +676,7 @@ function A:Invalidate()
 end
 function A:Init()
  MobAtlasDB=type(MobAtlasDB)=='table' and MobAtlasDB or {};self.db=MobAtlasDB
- local defaults={specialMobsOnly=false,specOnly=false,rareEnabled=true,rareAlerts=true,rareSound=true,rareMap=true,rareMinimap=true,rareMaxRange=true,habitatGlow=true,dungeonPins=true,language='auto',enabled=true,quality='all',classOnly=false,prof=0,skinning=true,pickpocket=false,visibleItems=5,sort='chance',unitLoot=true,observed=true,minimapAngle=225,sharedLoot=false,vendorLevel=true,vendorRelevant=true,mapLayer='all',specialFirst=true}
+ local defaults={specialMobsOnly=false,specOnly=false,rareEnabled=true,rareAlerts=true,rareSound=true,rareMap=true,rareMinimap=true,rareMaxRange=true,habitatGlow=true,dungeonPins=true,language='auto',enabled=true,quality='all',classOnly=false,prof=0,skinning=true,pickpocket=false,visibleItems=5,sort='chance',unitLoot=true,observed=true,minimapAngle=225,sharedLoot=false,vendorLevel=true,vendorRelevant=true,mapLayer='all',specialFirst=true,itemUpgrades=true}
  for k,v in pairs(defaults) do if self.db[k]==nil then self.db[k]=v end end
  if self.db.language~='auto' and self.db.language~='ruRU' and self.db.language~='enUS' then self.db.language='auto' end
  if not ({all=true,green=true,blue=true,both=true})[self.db.quality] then self.db.quality='all' end
@@ -703,6 +703,7 @@ function A:Init()
   elseif msg=='map' then local id=WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() or self:Safe(C_Map and C_Map.GetBestMapForUnit,'player');if id then local ok,why=self:OpenMapAt(id);if not ok and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(self:L(why)) end end
   elseif msg=='rares' and self.OpenRareSettings then self:OpenRareSettings()
   elseif msg=='prep' then self:OpenPreparation()
+  elseif (msg=='hero' or msg=='me' or msg=='персонаж') and self.OpenOverview then self:OpenOverview()
   elseif msg=='settings' then self.settings:SetShown(not self.settings:IsShown());self:RefreshSettings()
   else self:OpenAtlas(msg~='' and msg or nil) end
  end

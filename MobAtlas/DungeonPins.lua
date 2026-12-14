@@ -21,7 +21,7 @@ function A:AddDungeonQuestLines(tooltip,areas,header)
    if entry.state~='active' then
     count=count+1
     if count<=5 then
-     self:AddTooltipLine(tooltip,(self:IsQuestPinned(entry.id) and '◆ ' or '! ')..self:QuestName(entry.id),1,.9,.65)
+     self:AddTooltipLine(tooltip,(self:IsQuestPinned(entry.id) and '• ' or '! ')..self:QuestName(entry.id),1,.9,.65)
      if entry.step~=entry.id then self:AddTooltipLine(tooltip,'Сначала: '..self:QuestName(entry.step),.7,.75,.7) end
     end
    end

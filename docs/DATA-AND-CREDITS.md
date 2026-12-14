@@ -27,3 +27,7 @@ Independent community project. Not affiliated with Blizzard Entertainment or the
 
 
 Local preview map overlay data: adapted from [ForeverPlusPlus](https://github.com/xIGBClutchIx/ForeverPlusPlus), MIT, copyright 2026 Cameron Weaver. Source and pinned provenance in vendor/map-reveal; license in MobAtlas/Licenses/MapReveal-MIT.txt. File identifiers reference Blizzard game assets; no map textures are redistributed.
+
+The idea of showing an item's score in bag and quest-reward tooltips comes from the Cheap Upgrades addon by KanikkekodeUI. No code, weights or data from it are included.
+
+The character window stores a small snapshot of each of your characters (name, realm, class, level, gold, professions, time played) in the local `MobAtlasDB` so the window can list your other characters. It is never sent anywhere.

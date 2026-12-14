@@ -1,13 +1,19 @@
-## MobAtlas 0.7.17 Beta
+## MobAtlas 0.8.0 Beta
 
-- Одинаковые записи источников и координат теперь хранятся один раз. В Lua-симуляторе на той же базе память после входа снизилась с 160 до 82 МиБ относительно локальной 0.7.16. Данные предметов, NPC, добычи и заданий сверены с предыдущей сборкой.
-- Поисковый индекс строится по необходимости и освобождается через 20 секунд после закрытия атласа. Карта, подсказки и запись находок работают без постоянного индекса.
-- «Для меня» показывает улучшения и вещи для пустых слотов. Добавлены рейтинг внутри слота и сравнение выбранной вещи по спекам класса.
+- Добыча: общий мировой дроп отделён от добычи моба; шансы Classic у боссов не теряются; шанс по малой выборке помечен «~ · мало данных»; шкуры и кража не пишутся как дроп с моба; цена вещей за особую валюту читается верно.
+- Подбор вещей: эффекты «Если на персонаже» (урон школы, исцеление, проценты меткости, крита, уклонения, парирования, блока), меткость с учётом талантов и предела.
+- Оценка вещи к надетой в любой подсказке предмета (можно выключить).
+- Окно «Персонаж»: опыт, отдых, золото, прочность, сумки, время в игре, профессии и следующий учитель, советы, другие персонажи, продажа серого и починка у торговца.
+- Шесть тем оформления в настройках.
+- Исправлено: наложение выпадающих списков, профессии при свёрнутом разделе навыков, символы, которых нет в шрифте.
 
 ### English
 
-- Shared source records and coordinates cut the post-login Lua mock memory from 160 to 82 MiB on the same catalog, compared with local build 0.7.16. Item, NPC, loot and quest records were verified against the prior build.
-- The search index is built on demand and released 20 seconds after the atlas closes. Map pins, tooltips, and personal loot recording work without a resident index.
-- Gear for me shows upgrades and gear for empty slots, with slot rankings and ratings for each specialization in your class.
+- Loot: shared world drops are separated from a creature's own loot; Classic boss rates are kept; rates from small samples are marked “~ · thin sample”; skinning and pickpocket finds are not recorded as creature drops; prices in special currency read correctly.
+- Gear scoring: equip effects (school damage, healing, percent hit, crit, dodge, parry, block) and hit with talents and the cap.
+- Item score versus worn gear in every item tooltip (can be turned off).
+- Character window: XP, rest, gold, durability, bags, time played, professions and the next trainer, next steps, other characters, selling grey items and repairing at a merchant.
+- Six window themes in settings.
+- Fixed: overlapping drop-downs, professions under a collapsed skills header, characters missing from the font.
 
-После обновления / After updating: `/reload`.
+После обновления / After updating: полностью перезапусти WoW / fully restart WoW.

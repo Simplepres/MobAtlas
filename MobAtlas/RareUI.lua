@@ -4,9 +4,11 @@ local glow='Interface\\AddOns\\MobAtlas\\Art\\SpawnGlow.tga'
 local function text(parent,value,x,y,width,size)
  local t=parent:CreateFontString(nil,'OVERLAY');t:SetFont(A.font,size or 11,'');t:SetPoint('TOPLEFT',x,y);t:SetWidth(width);t:SetJustifyH('LEFT');A:LocalizeWidget(t);t:SetText(value);return t
 end
-local arrows={'↑','↗','→','↘','↓','↙','←','↖'}
+-- The addon font has no arrow glyphs, so the guide turns an arrow texture instead.
+local pointer='Interface\\AddOns\\MobAtlas\\Art\\GuideArrow.tga'
 local function direction(x,y)
- return arrows[math.floor(math.atan2(x,y)*4/math.pi+.5)%8+1]
+ local angle=math.atan2(x,y)
+ return math.floor(angle*4/math.pi+.5)%8+1,angle
 end
 local guideModes={live='Живое положение',last='Последняя точка',spawn='Место появления'}
 
@@ -16,10 +18,10 @@ function A:UpdateRareGuide(sighting,mapID,position,point,mode)
  if not f then
   f=CreateFrame('Frame',nil,UIParent,'BackdropTemplate');self.rareGuide=f
   f:SetSize(174,33);f:SetPoint('TOP',UIParent,'TOP',0,-187);f:SetFrameStrata('DIALOG')
-  f:SetBackdrop({bgFile='Interface\\AddOns\\MobAtlas\\Art\\JournalPanel.tga',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=8})
-  f:SetBackdropBorderColor(.63,.46,.72,.9)
+  self:SkinPanel(f,{edgeSize=8,border={.63,.46,.72,.9},noAccent=true})
   f.aura=f:CreateTexture(nil,'BACKGROUND');f.aura:SetTexture(glow);f.aura:SetSize(38,38);f.aura:SetPoint('LEFT',0,0)
   f.arrow=text(f,'',8,-5,22,17)
+  f.pointer=f:CreateTexture(nil,'ARTWORK');f.pointer:SetTexture(pointer);f.pointer:SetSize(20,20);f.pointer:SetPoint('LEFT',8,0)
   f.info=text(f,'',34,-5,132,10)
   f.status=text(f,'',34,-17,132,9)
  end
@@ -27,8 +29,13 @@ function A:UpdateRareGuide(sighting,mapID,position,point,mode)
  local distance=dx and math.sqrt(dx*dx+dy*dy)
  local x,y
  if dx then x,y=self:RareRelativeOffset(dx,dy) end
- f.arrow:SetText(distance and distance<5 and '•' or x and direction(x,y) or '◇')
+ local near=distance and distance<5
+ local index,angle
+ if x and not near then index,angle=direction(x,y) end
+ f.directionIndex=index
+ f.arrow:SetText(near and '•' or index and '' or '?')
  f.arrow:SetTextColor(1,.82,.37)
+ if index then if f.pointer.SetRotation then f.pointer:SetRotation(-angle) end;f.pointer:Show() else f.pointer:Hide() end
  f.info:SetText(distance and (distance<5 and 'Точка рядом' or string.format('%d',math.floor(distance+.5))..self:L(' ярд.')) or 'Без направления')
  f.status:SetText(guideModes[mode] or 'Координаты недоступны')
  if f.aura.SetVertexColor then f.aura:SetVertexColor(.8,.5,1,.2+.18*(1+math.sin(GetTime()*4))/2) end
@@ -86,7 +93,7 @@ end
 function A:CreateRarePin(parent)
  local p=CreateFrame('Button',nil,parent);p.mobAtlasPin=true;p:SetSize(17,17)
  p.halo=p:CreateTexture(nil,'BACKGROUND');p.halo:SetTexture(glow);p.halo:SetPoint('CENTER');p.halo:SetSize(30,30)
- p.arrow=text(p,'',0,-1,24,17);p.arrow:Hide()
+ p.arrow=p:CreateTexture(nil,'ARTWORK');p.arrow:SetTexture(pointer);p.arrow:SetSize(18,18);p.arrow:SetPoint('CENTER');p.arrow:Hide()
  p.icon=p:CreateTexture(nil,'ARTWORK');p.icon:SetAllPoints();p.icon:SetTexture('Interface\\AddOns\\MobAtlas\\Art\\MarkerRare.tga')
  p:SetScript('OnEnter',function(b) self:RarePinTooltip(b) end)
  p:SetScript('OnLeave',function() GameTooltip:Hide() end)
@@ -99,7 +106,7 @@ function A:CreateRarePin(parent)
  return p
 end
 function A:StyleRarePin(pin,entry)
- pin.arrow:SetShown(entry.direction~=nil);pin.arrow:SetText(entry.direction or '');pin.arrow:SetTextColor(1,.85,.36)
+ pin.arrow:SetShown(entry.direction~=nil);if entry.direction and pin.arrow.SetRotation then pin.arrow:SetRotation(-(entry.directionAngle or 0)) end
  pin.icon:SetShown(entry.direction==nil)
  pin.entry=entry;pin.icon:SetTexture('Interface\\AddOns\\MobAtlas\\Art\\'..(entry.exact and 'MarkerRareLive.tga' or 'MarkerRare.tga'))
  if pin.icon.SetVertexColor then pin.icon:SetVertexColor(1,1,1,entry.exact and 1 or .95) end
@@ -180,7 +187,7 @@ function A:UpdateRareMinimap()
   if x then
    local overlaps=false
    for _,other in ipairs(visible) do if (x-other.x)^2+(y-other.y)^2<14^2 then overlaps=true;break end end
-   if not overlaps and #visible<24 then entry.x=x;entry.y=y;entry.edge=edge;entry.direction=entry.guideMode and edge and direction(x,y) or nil;visible[#visible+1]=entry;wanted[entry.key]=true end
+   if not overlaps and #visible<24 then entry.x=x;entry.y=y;entry.edge=edge;entry.direction=nil;entry.directionAngle=nil;if entry.guideMode and edge then entry.direction,entry.directionAngle=direction(x,y) end;visible[#visible+1]=entry;wanted[entry.key]=true end
   end
  end
  -- Recycle only frames no longer wanted. Persistent anchors keep the same owner.
@@ -273,7 +280,7 @@ end
 function A:ShowRareAlert(id,record)
  if not self.rareAlert then
   local f=CreateFrame('Button','MobAtlasRareAlert',UIParent,'BackdropTemplate');self.rareAlert=f;f:SetSize(330,72);f:SetPoint('TOP',UIParent,'TOP',0,-110);f:SetFrameStrata('DIALOG');f:SetClampedToScreen(true)
-  f:SetBackdrop({bgFile='Interface\\AddOns\\MobAtlas\\Art\\JournalPanel.tga',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=10});f:SetBackdropColor(1,1,1,1);f:SetBackdropBorderColor(.6,.47,.72,.9)
+  self:SkinPanel(f,{border={.6,.47,.72,.9}})
   f.icon=f:CreateTexture(nil,'ARTWORK');f.icon:SetTexture(skull);f.icon:SetSize(38,38);f.icon:SetPoint('LEFT',10,0)
   text(f,'Редкий моб обнаружен',57,-10,245,10);f.name=text(f,'',57,-25,240,14);f.hint=text(f,'Клик: цель рядом или карта',57,-48,245,10)
   local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-2,-2);close:SetScript('OnClick',function() self:DismissRareAlert(true) end)
@@ -328,7 +335,7 @@ end
 function A:OpenRareSettings()
  if not self.rareSettings then
   local f=CreateFrame('Frame','MobAtlasRareSettings',UIParent,'BackdropTemplate');self.rareSettings=f;f:SetSize(370,310);f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:EnableMouse(true);f:SetClampedToScreen(true)
-  f:SetBackdrop({bgFile='Interface\\AddOns\\MobAtlas\\Art\\JournalPanel.tga',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=10});f:SetBackdropColor(1,1,1,1);f:SetBackdropBorderColor(.65,.5,.75,1);tinsert(UISpecialFrames,'MobAtlasRareSettings')
+  self:SkinPanel(f,{border={.65,.5,.75,1}});tinsert(UISpecialFrames,'MobAtlasRareSettings')
   text(f,'Редкие мобы',16,-16,300,16);local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-3,-3);close:SetScript('OnClick',function() f:Hide() end)
   f.checks={}
   local choices={{'rareEnabled','Отслеживать редких мобов'},{'rareAlerts','Показывать уведомления'},{'rareSound','Звук при обнаружении'},{'rareMap','Метки на карте'},{'rareMinimap','Метки на миникарте'},{'rareMaxRange','Дальность имён до 80'},{'habitatGlow','Мягкая подсветка области'}}
