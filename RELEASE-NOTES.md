@@ -1,3 +1,12 @@
+## MobAtlas 0.8.2 Beta
+
+- С аддоном Quiet Blue 0.9.0 окна MobAtlas берут тему окон, выбранную в /qb → «Оформление» (Следопыт, Графит, Полночь, Кузня, Роща, Иней), и перекрашиваются сразу при смене. Без Quiet Blue остаётся вид «Следопыт».
+- Атлас крупнее: убран множитель 0,85, окно занимает до 100% масштаба, пока помещается на экран. «Перед данжем» тоже до 100%.
+- With Quiet Blue 0.9.0, MobAtlas windows use the window theme chosen in /qb and restyle at once; without it they keep the “Следопыт” look.
+- Larger atlas: the 0.85 factor is gone, the window uses up to 100% scale while it fits the screen; the dungeon preparation window too.
+
+После обновления / After updating: полностью перезапусти WoW / fully restart WoW.
+
 ## MobAtlas 0.8.1 Beta
 
 - Новый вид окон: тёмно-синее стекло с золотыми заголовками и рамками вместо пергамента.

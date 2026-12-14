@@ -796,7 +796,7 @@ end
 
 function A:CreateAtlas()
  local f=panel('MobAtlasAtlas',UIParent,880,660);self.atlas=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:EnableMouse(true)
- f:SetScale(.85*math.min(1.1875,(UIParent:GetHeight()-30)/660,(UIParent:GetWidth()-30)/880));self:SkinPanel(f,{kind='book'});if f.skinHeaderRule then f.skinHeaderRule:Hide() end;for _,x in ipairs({16,456}) do local line=f:CreateTexture(nil,'ARTWORK');self:SkinRule(line,.22);line:SetPoint('TOPLEFT',x,-40);line:SetSize(408,1) end;f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
+ f:SetScale(math.min(1,(UIParent:GetHeight()-40)/660,(UIParent:GetWidth()-40)/880));self:SkinPanel(f,{kind='book'});if f.skinHeaderRule then f.skinHeaderRule:Hide() end;for _,x in ipairs({16,456}) do local line=f:CreateTexture(nil,'ARTWORK');self:SkinRule(line,.22);line:SetPoint('TOPLEFT',x,-40);line:SetSize(408,1) end;f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
  tinsert(UISpecialFrames,'MobAtlasAtlas');f.category='upgrades';f.scope='all';f.page=1;f.myLevel=true;f.knownOnly=true
  label(f,'Следопыт · атлас добычи',16,-15,205,15,{1,.79,.32})
  local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-4,-4);close:SetScript('OnClick',function() f:Hide() end)
@@ -1045,7 +1045,7 @@ function A:RenderLocationFocus(canvas,scale,level,strata,used)
  end end end
 end
 function A:CreatePreparation()
- local f=panel('MobAtlasPreparation',UIParent,450,530);self.prep=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:SetScale(math.min(.95,(UIParent:GetHeight()-30)/530));f:EnableMouse(true)
+ local f=panel('MobAtlasPreparation',UIParent,450,530);self.prep=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:SetScale(math.min(1,(UIParent:GetHeight()-30)/530));f:EnableMouse(true)
  f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end);tinsert(UISpecialFrames,'MobAtlasPreparation')
  label(f,'Перед походом в данж',18,-16,375,18,{1,.8,.35})
  local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-4,-4);close:SetScript('OnClick',function() f:Hide() end)

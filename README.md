@@ -2,11 +2,16 @@
 
 # MobAtlas · Следопыт
 
-Атлас добычи, экипировки и заданий для **WoW Forever**: что падает с мобов и боссов, с каким шансом, где взять вещь получше для твоего спека и что делать дальше. **Бета 0.8.1.**
+Атлас добычи, экипировки и заданий для **WoW Forever**: что падает с мобов и боссов, с каким шансом, где взять вещь получше для твоего спека и что делать дальше. **Бета 0.8.2.**
 
-A loot atlas, gear finder and character helper for **WoW Forever**: what creatures and bosses drop, how often, where to get a better item for your spec, and what to do next. **Beta 0.8.1.**
+A loot atlas, gear finder and character helper for **WoW Forever**: what creatures and bosses drop, how often, where to get a better item for your spec, and what to do next. **Beta 0.8.2.**
 
 [**Скачать / Download**](https://github.com/Simplepres/MobAtlas/releases/latest) · [Скриншоты / Gallery](#скриншоты--gallery) · [Сообщить о баге / Report an issue](https://github.com/Simplepres/MobAtlas/issues)
+
+## Что нового в 0.8.2
+
+- **Темы окон из Quiet Blue.** Если установлен [Quiet Blue](https://github.com/Simplepres/QuietBlue) 0.9.0, окна MobAtlas берут тему, выбранную в `/qb` → «Оформление»: Следопыт, Графит, Полночь, Кузня, Роща или Иней. Без него остаётся «Следопыт».
+- **Атлас крупнее.** Окно открывается в полный масштаб, пока помещается на экран (раньше 85%).
 
 ## Что нового в 0.8.1
 
@@ -20,6 +25,11 @@ A loot atlas, gear finder and character helper for **WoW Forever**: what creatur
 - **Оценка вещей во всех подсказках.** Вещь в сумке, награда за задание или ссылка в чате показывают, лучше ли она надетой для твоего спека. Выключается в настройках.
 - **Окно «Персонаж».** Опыт и отдых, золото за сессию, прочность, место в сумках, время в игре, профессии с подсказкой про следующего учителя, короткий список «что дальше» и другие персонажи. У торговца есть кнопки «Продать серое» и «Починить». Открыть: Shift+клик по книжке, ПКМ → «Персонаж» или `/mobatlas hero`.
 - **Исправления.** Выпадающие списки настроек больше не перекрывают друг друга. Профессии видны, даже если раздел навыков свёрнут. Стрелки к редким мобам и значки «▾», которых не было в шрифте, заменены. Цена у торговца с особой валютой читается верно.
+
+## What’s new in 0.8.2
+
+- **Window themes from Quiet Blue.** With [Quiet Blue](https://github.com/Simplepres/QuietBlue) 0.9.0 installed, MobAtlas windows use the theme chosen in `/qb`; without it they keep the “Следопыт” look.
+- **Larger atlas.** The window opens at full scale while it fits the screen (was 85%).
 
 ## What’s new in 0.8.1
 
