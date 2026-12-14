@@ -1,7 +1,7 @@
 local _,A=...
 -- MobAtlas window style: dark slate glass with a warm gold accent (art by tools/generate_style.py).
--- Selectable interface themes live in the Quiet Blue addon; these hooks keep every MobAtlas
--- window skinned one way.
+-- Selectable window themes live in the Quiet Blue addon; without it every MobAtlas window
+-- uses this one style.
 local art='Interface\\AddOns\\MobAtlas\\Art\\'
 local flat='Interface\\Buttons\\WHITE8X8'
 local style=art..'Style\\'
@@ -15,7 +15,19 @@ A.themes={
 A.themed={panels={},buttons={},texts={},rules={},hovers={},rows={}}
 local weak={__mode='k'}
 for _,list in pairs(A.themed) do setmetatable(list,weak) end
-function A:Theme() return self.themes.atlas,'atlas' end
+-- With Quiet Blue installed, its window theme (chosen in /qb → «Оформление») skins MobAtlas too.
+local function quietBlue()
+ local w=QuietBlue and QuietBlue.WindowThemes
+ if type(w)=='table' and type(w.Current)=='function' then return w end
+end
+function A:Theme()
+ local w=quietBlue()
+ if w then
+  if not self.qbListening and w.OnChange then self.qbListening=true;w.OnChange(function() A:OnWindowTheme() end) end
+  local t=w.Current();if type(t)=='table' and t.panel then return t,t.id end
+ end
+ return self.themes.atlas,'atlas'
+end
 local function applyPanel(f,opts)
  local t=A:Theme()
  local edgeSize=t.flat and 1 or opts.edgeSize or t.edgeSize
@@ -87,4 +99,12 @@ function A:ApplyTheme()
  for tex,alpha in pairs(self.themed.rules) do applyRule(tex,alpha) end
  for tex in pairs(self.themed.hovers) do applyHover(tex) end
  for row,state in pairs(self.themed.rows) do self:ThemeRow(row,state) end
+end
+-- Quiet Blue changed its window theme: restyle what is already built and redraw open windows.
+function A:OnWindowTheme()
+ self:ApplyTheme()
+ if self.RefreshSettings and self.settings then self:RefreshSettings() end
+ if self.atlas and self.atlas:IsShown() and self.RefreshAtlas then self:RefreshAtlas() end
+ if self.overview and self.overview:IsShown() and self.RefreshOverview then self:RefreshOverview() end
+ if self.prep and self.prep:IsShown() and self.RefreshPreparation then self:RefreshPreparation() end
 end

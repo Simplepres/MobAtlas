@@ -2,9 +2,10 @@
 ## Title: MobAtlas | Следопыт: Атлас добычи
 ## Notes: Offline loot atlas, Forever reference sources, map focus and filters.
 ## Notes-ruRU: Атлас добычи, источники Forever, поиск вещей и выделение на карте.
-## Version: 0.8.1
+## Version: 0.8.2
 ## Author: MobAtlas
 ## SavedVariables: MobAtlasDB
+## OptionalDeps: QuietBlue
 Data.lua
 ClassGear.lua
 Forever.lua
