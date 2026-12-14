@@ -36,10 +36,12 @@ A loot atlas, gear finder and character helper for **WoW Forever**: what creatur
 
 Extract **MobAtlas-0.8.0.zip** into the Forever client’s `Interface/AddOns/` folder and fully restart WoW (new files and textures are not picked up by `/reload`). Click the minimap book or type `/mobatlas`. Right-click the book for tracking, Shift-click for the character window.
 
-macOS, из терминала / from Terminal:
+macOS, из терминала: ставит текущую версию с GitHub, а прежнюю папку аддона сохраняет в домашней папке. Настройки и находки в `WTF` не трогаются.
+
+macOS, from Terminal: installs the current version from GitHub and keeps the old addon folder in your home folder. Settings and finds in `WTF` are not touched.
 
 ```sh
-cd "$HOME/Documents/World of Warcraft/_forever_/Interface/AddOns" && curl -L -o MobAtlas.zip https://github.com/Simplepres/MobAtlas/releases/download/v0.8.0/MobAtlas-0.8.0.zip && rm -rf MobAtlas && unzip -q MobAtlas.zip && rm MobAtlas.zip
+cd "$HOME/Documents/World of Warcraft/_forever_/Interface/AddOns" && curl -fL -o /tmp/MobAtlas-main.zip https://github.com/Simplepres/MobAtlas/archive/refs/heads/main.zip && rm -rf /tmp/MobAtlas-main && unzip -q /tmp/MobAtlas-main.zip -d /tmp && { [ ! -d MobAtlas ] || mv MobAtlas "$HOME/MobAtlas-backup-$(date +%Y%m%d-%H%M)"; } && cp -R /tmp/MobAtlas-main/MobAtlas . && grep Version MobAtlas/MobAtlas.toc
 ```
 
 ## Темы оформления / Themes
