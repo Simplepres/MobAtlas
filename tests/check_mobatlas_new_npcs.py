@@ -13,7 +13,12 @@ local function mapped(id)
  for _,c in ipairs(A:BuildMap(1431)) do for _,n in ipairs(c.ids) do if n==id then return true end end end
  return false
 end
+-- Its only creature-specific drop is grey; world pools (writs, crates) no longer count as its own loot.
+A.db.qualities[0]=true;A:Invalidate()
 assert(mapped(277645),'neutral Gray Fox not hidden as friendly NPC')
+A.db.qualities[0]=false;A:Invalidate()
+assert(not mapped(277645),'shared world pools alone do not put a creature on the map')
+A.db.qualities[0]=true
 A.db.qualities[0]=true -- Sharp Canine is grey; explicitly include junk for the loot evidence assertions.
 local canine;for _,e in ipairs(A:Loot(277645)) do if e[1]==3301 then canine=e end end
 assert(canine and canine[2]==14 and canine[3]==-1 and not A:Chance(canine):find('%%'),'player report is not invented measured rate')
@@ -46,8 +51,9 @@ target=277645;local tooltip=CreateFrame('Frame');local lines={}
 function tooltip:GetUnit() return 'Gray Fox','target' end
 function tooltip:AddLine(text) lines[#lines+1]=text end
 A:UnitLootTooltip(tooltip);local more=false
-for _,line in ipairs(lines) do if line:find('Показано:',1,true) then more=true end end
-assert(more,'tooltip explains that only top items are shown')
+local items=0
+for _,line in ipairs(lines) do if line:find('|T',1,true) then items=items+1 end;if line:find('Показано:',1,true) then more=true end end
+assert(items>=1 and (more or items<=A.db.visibleItems),'tooltip lists own loot and explains any cut-off')
 function GetLootSlotLink() return 'item:990500' end
 C_Item={GetItemInfo=function() return nil end};A:CaptureLoot()
 assert(A.pendingLootItems[990500] and A.db.lootFinds[277645].items[990500],'uncached item retains exact NPC source')

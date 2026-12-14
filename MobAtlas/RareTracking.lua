@@ -210,7 +210,7 @@ function A:MinimapRareOffset(point,mapID,position,clampEdge)
   if not clampEdge then return end
   local ratio=radius*.88/math.sqrt(dx*dx+dy*dy);dx,dy=dx*ratio,dy*ratio;edge=true
  end
- if tonumber(self:Safe(GetCVar,'rotateMinimap'))==1 then
+ if tonumber((self:Safe(GetCVar,'rotateMinimap')))==1 then
   local rx,ry=self:RareRelativeOffset(dx,dy)
   if rx then dx,dy=rx,ry end
  end

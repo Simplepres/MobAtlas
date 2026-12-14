@@ -1,16 +1,16 @@
-# MobAtlas 0.7.23 / Следопыт (beta)
+# MobAtlas 0.8.0 / Следопыт (beta)
 
 Offline loot atlas for World of Warcraft: Forever (Interface 16001).
 
-Install this MobAtlas folder inside your Forever client’s Interface/AddOns/ folder and restart WoW. Open with /mobatlas; dungeon preparation: /mobatlas prep; settings: /mobatlas settings. Right-click the minimap book for tracking controls.
+Install this MobAtlas folder inside your Forever client’s Interface/AddOns/ folder and restart WoW. Open with /mobatlas; character window: /mobatlas hero; dungeon preparation: /mobatlas prep; settings: /mobatlas settings. Right-click the minimap book for tracking controls.
 
-Русский: помести папку MobAtlas в Interface/AddOns/ клиента Forever и перезапусти игру. /mobatlas — атлас, /mobatlas prep — задания перед подземельем, /mobatlas settings — настройки.
+Русский: помести папку MobAtlas в Interface/AddOns/ клиента Forever и перезапусти игру. /mobatlas — атлас, /mobatlas hero — персонаж, /mobatlas prep — задания перед подземельем, /mobatlas settings — настройки.
 
 Download, documentation and bug reports: https://github.com/Simplepres/MobAtlas
 
 Early test build. Data is incomplete and is not a live creature radar. Classic reference percentages are not measured Forever rates. Unknown chances and coordinates remain unknown. Personal observations stay in local MobAtlasDB SavedVariables; the addon does not upload them. No separate Questie installation is required.
 
-In 0.7.23, the rare-loot map mode shows creatures with direct blue-or-better or pet drops regardless of personal filters. The atlas prefers a measured creature rate over an unmeasured reference. Shared world drops remain in a separate card section.
+In 0.8.0: shared world drops are kept apart from a creature's own loot, Classic boss rates are kept, small-sample rates are marked, gear scoring counts equip effects (school damage, percent hit and crit, talent hit), every item tooltip can show how an item compares with worn gear, a character window shows XP, gold, durability, bags, professions and next steps, and six window themes can be picked in settings.
 
 Source details and third-party licensing notices: SOURCES.md and Licenses/. A GitHub copy does not remove upstream license conditions. Item metadata from AHledger (ahledger.com). Independent community project, not endorsed by Blizzard or upstream data projects.
 

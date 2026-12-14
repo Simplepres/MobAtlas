@@ -223,8 +223,8 @@ local en={
  [" · с "]=" · requires level ",
  [" · источников: "]=" · sources: ",
  ["Ничего не найдено. Попробуй часть названия, другой раздел или ID."]="Nothing found. Try part of the name, another category or an ID.",
- ["Клик по источнику → карта. «Снять выделение» вернёт остальных."]="Click a source → map. Clear selection to restore the overview.",
- ["«Карта» → источники · «Перед данжем» → задания"]="Map → sources · Dungeon prep → quests",
+ ["Клик по источнику › карта. «Снять выделение» вернёт остальных."]="Click a source › map. Clear selection to restore the overview.",
+ ["«Карта» › источники · «Перед данжем» › задания"]="Map › sources · Dungeon prep › quests",
  ["Перед походом в данж"]="Before your dungeon run",
  ["Атлас вещей"]="Item atlas",
  ["Следующий шаг: "]="Next step: ",
@@ -484,6 +484,82 @@ en['Добыча моба']='Creature loot'
 en['Нет данных о добыче этого моба']='No creature-specific loot data'
 en['Нет данных о редкой добыче моба']='No creature-specific rare loot data'
 en[' · см. карточку на карте']=' · see the map card'
+-- 0.8: themes, character overview and loot labels
+en['Оформление']='Theme'
+en['Фолиант']='Folio'
+en['Чистый']='Clean'
+en['Полночь']='Midnight'
+en['Кузня']='Forge'
+en['Роща']='Grove'
+en['Иней']='Frost'
+en['Тёплая кожа и пергамент, как раньше']='Warm leather and parchment, the original look'
+en['Тёмное стекло, тонкая золотая линия']='Dark glass with a thin gold line'
+en['Глубокий индиго и серебро']='Deep indigo and silver'
+en['Тёмное железо и угли']='Dark iron and embers'
+en['Мох, листва и светлое золото']='Moss, leaves and pale gold'
+en['Холодная сталь и лёд']='Cold steel and ice'
+en[' · мало данных ']=' · thin sample '
+en['мало данных']='thin sample'
+en['У продавца · ']='Sold by vendor · '
+en['Содержимое другого предмета']='Inside another item'
+en['Сундук / объект: ']='Chest / object: '
+en['Shift+ЛКМ: персонаж']='Shift-click: character'
+en['Персонаж']='Character'
+en['Оценка вещей во всех подсказках']='Item scores in all tooltips'
+en['Следопыт · персонаж']='MobAtlas · character'
+en['Золото']='Gold'
+en['Прочность']='Durability'
+en['Сумки']='Bags'
+en['Время в игре']='Time played'
+en['Профессии']='Professions'
+en['Что дальше']='Next steps'
+en['Другие персонажи']='Other characters'
+en['Продать серое']='Sell grey items'
+en['Починить']='Repair'
+en['Продать серое · ']='Sell grey items · '
+en['Починить · ']='Repair · '
+en['нет данных']='no data'
+en['нажми, чтобы узнать']='click to check'
+en['запрос…']='asking…'
+en['Нажми, чтобы узнать время в игре']='Click to check time played'
+en['Максимальный уровень']='Maximum level'
+en['Опыт ']='XP '
+en[' · отдых +']=' · rested +'
+en[' ур. · ']=' lvl · '
+en[' ур. ']=' lvl '
+en[' свободно из ']=' free of '
+en[' · серое ']=' · grey '
+en[' · худшая вещь ']=' · worst item '
+en[' · уровень ']=' · this level '
+en[' д ']=' d '
+en[' ч ']=' h '
+en[' ч']=' h'
+en[' мин']=' min'
+en['Профессий пока нет. Учителя есть в каждой столице.']='No professions yet. Every capital city has trainers.'
+en['Зайди другими персонажами, и они появятся здесь.']='Log in with other characters and they will appear here.'
+en['Ещё персонажей: ']='More characters: '
+en[' · золото на всех: ']=' · gold on all: '
+en['Почини снаряжение: одна вещь почти сломана (']='Repair your gear: one item is almost broken ('
+en['Снаряжение изношено на ']='Gear is worn by '
+en['%. Почини у ближайшего торговца.']='%. Repair at the nearest merchant.'
+en['В сумках осталось ']='Bag slots left: '
+en[' мест.']='.'
+en[' Серые вещи стоят ']=' Grey items are worth '
+en['Серых вещей на продажу: ']='Grey items to sell: '
+en[', на ']=', worth '
+en['Бонус отдыха: ещё ']='Rested bonus: another '
+en['% уровня с двойным опытом за мобов.']='% of a level at double XP from creatures.'
+en[': пора к учителю за рангом «']=': visit a trainer for the «'
+en['».']='» rank.'
+en[': ранг «']=': the «'
+en['» откроется на ']='» rank opens at level '
+en['Лучшие вещи для «']='Best items for «'
+en['» на твоём уровне: атлас, раздел «Для меня».']='» at your level: the atlas, «For me».'
+en['Всё в порядке: снаряжение цело, в сумках есть место.']='All good: gear is fine and bags have room.'
+en['Ученик']='Apprentice'
+en['Подмастерье']='Journeyman'
+en['Умелец']='Expert'
+en['Мастер']='Artisan'
 local keys={};for key in pairs(en) do keys[#keys+1]=key end
 table.sort(keys,function(a,b) return #a>#b end)
 function A:GetLanguage()
@@ -529,7 +605,7 @@ function A:SetLanguage(mode)
  for widget,record in pairs(self.localizedWidgets or {}) do record.set(widget,self:L(record.text)) end
  if self.atlas then
   self.atlas.results=nil
-  self.atlas.languageButton:SetText(mode=='auto' and 'Auto ▾' or mode=='ruRU' and 'RU ▾' or 'EN ▾')
+  self.atlas.languageButton:SetText(mode=='auto' and 'Auto v' or mode=='ruRU' and 'RU v' or 'EN v')
   if self.atlas:IsShown() then self:RefreshAtlas() end
  end
  if self.prep and self.prep:IsShown() then self:RefreshPreparation() end

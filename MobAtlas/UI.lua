@@ -1,14 +1,14 @@
 local _,A=...
 local skin='Interface\\AddOns\\MobAtlas\\Art\\'
 local function label(parent,text,x,y,w,size,color)
- local f=parent:CreateFontString(nil,'OVERLAY','GameFontNormal');f:SetFont(A.font,size or 12,'');f:SetPoint('TOPLEFT',x,y);f:SetWidth(w);f:SetJustifyH('LEFT');f:SetTextColor(unpack(color or {1,.92,.75}));A:LocalizeWidget(f);f:SetText(text);return f
+ local f=parent:CreateFontString(nil,'OVERLAY','GameFontNormal');f:SetFont(A.font,size or 12,'');f:SetPoint('TOPLEFT',x,y);f:SetWidth(w);f:SetJustifyH('LEFT');f:SetTextColor(unpack(color or {1,.92,.75}));A:SkinText(f,color);A:LocalizeWidget(f);f:SetText(text);return f
 end
 local function button(parent,text,x,y,w,fn)
- local b=CreateFrame('Button',nil,parent,'UIPanelButtonTemplate');b:SetPoint('TOPLEFT',x,y);b:SetSize(w,27);A:LocalizeWidget(b);b:SetText(text);b:GetFontString():SetFont(A.font,11,'');b:GetFontString():SetTextColor(.95,.87,.72);b:SetScript('OnClick',fn);b:SetNormalTexture(skin..'JournalButton.tga');if b.SetPushedTexture then b:SetPushedTexture(skin..'JournalButtonDown.tga') end;if b.SetDisabledTexture then b:SetDisabledTexture(skin..'JournalButtonDown.tga') end;return b
+ local b=CreateFrame('Button',nil,parent,'UIPanelButtonTemplate');b:SetPoint('TOPLEFT',x,y);b:SetSize(w,27);A:LocalizeWidget(b);b:SetText(text);b:GetFontString():SetFont(A.font,11,'');b:GetFontString():SetTextColor(.95,.87,.72);b:SetScript('OnClick',fn);A:SkinButton(b);return b
 end
 local function panel(name,parent,w,h)
  local f=CreateFrame('Frame',name,parent,'BackdropTemplate');f:SetSize(w,h);f:SetClampedToScreen(true)
- f:SetBackdrop({bgFile=skin..'JournalPanel.tga',edgeFile='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=10});f:SetBackdropColor(1,1,1,1);f:SetBackdropBorderColor(.32,.28,.22,.85);if name and name~='MobAtlasLootCard' then local rule=f:CreateTexture(nil,'ARTWORK');rule:SetColorTexture(.65,.5,.3,.22);rule:SetPoint('TOPLEFT',18,-40);rule:SetPoint('TOPRIGHT',-18,-40);rule:SetHeight(1);f.skinHeaderRule=rule end;return f
+ A:SkinPanel(f);if name and name~='MobAtlasLootCard' then local rule=f:CreateTexture(nil,'ARTWORK');A:SkinRule(rule,.22);rule:SetPoint('TOPLEFT',18,-40);rule:SetPoint('TOPRIGHT',-18,-40);rule:SetHeight(1);f.skinHeaderRule=rule end;return f
 end
 function A:StyleRarityBorder(frame,color,quality)
  frame:SetBackdropColor(0,0,0,0);frame:SetBackdropBorderColor(0,0,0,0)
@@ -23,27 +23,28 @@ local function check(parent,text,x,y,w,action,color)
  c.caption=label(c,text,28,-5,w-28,11,color);c:SetScript('OnClick',function() action(c:GetChecked()) end);return c
 end
 function A:CreateSettings()
- local f=panel('MobAtlasSettings',UIParent,380,338);self.settings=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
- f:SetScale(math.min(1,(UIParent:GetHeight()-30)/635));tinsert(UISpecialFrames,'MobAtlasSettings')
+ local f=panel('MobAtlasSettings',UIParent,380,376);self.settings=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:EnableMouse(true);f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
+ f:SetScale(math.min(1,(UIParent:GetHeight()-30)/705));tinsert(UISpecialFrames,'MobAtlasSettings')
  label(f,'Следопыт',18,-17,300,18,{1,.76,.28})
  local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-4,-4);close:SetScript('OnClick',function() f:Hide() end)
  local function changed() self:RefreshSettings();self:Invalidate() end
+ local function toggleMenu(menu) local open=menu:IsShown();self:CloseSettingsMenus();menu:SetShown(not open) end
  self.toggle=check(f,'Точки на карте',18,-53,185,function(v) self.db.enabled=v;changed() end)
  self.unitButton=check(f,'Добыча на мобах',202,-53,160,function(v) self.db.unitLoot=v;changed() end)
  label(f,'Качество',18,-95,105,12)
- self.qualitySelect=button(f,'',125,-86,235,function() self.profMenu:Hide();self.qualityMenu:SetShown(not self.qualityMenu:IsShown()) end)
+ self.qualitySelect=button(f,'',125,-86,235,function() toggleMenu(self.qualityMenu) end)
  self.qualityMenu=panel(nil,f,235,284);self.qualityMenu:SetPoint('TOPLEFT',self.qualitySelect,'BOTTOMLEFT',0,-2);self.qualityMenu:SetFrameLevel(f:GetFrameLevel()+40);self.qualityMenu:EnableMouse(true)
  self.qualityButtons={}
  for i,v in ipairs(qualityChoices) do local q=v[1];self.qualityButtons[q]=check(self.qualityMenu,v[2],9,-8-(i-1)*25,215,function(value) self.db.qualities[q]=value;changed() end,v[3]) end
  button(self.qualityMenu,'Все',10,-245,102,function() for q=-1,7 do self.db.qualities[q]=true end;changed() end)
  button(self.qualityMenu,'Снять все',121,-245,102,function() self.db.qualities={};changed() end);self.qualityMenu:Hide()
  label(f,'Материалы',18,-135,105,12)
- self.profSelect=button(f,'',125,-126,235,function() self.qualityMenu:Hide();self.profMenu:SetShown(not self.profMenu:IsShown()) end)
+ self.profSelect=button(f,'',125,-126,235,function() toggleMenu(self.profMenu) end)
  self.profMenu=panel(nil,f,235,326);self.profMenu:SetPoint('TOPLEFT',self.profSelect,'BOTTOMLEFT',0,-2);self.profMenu:SetFrameLevel(f:GetFrameLevel()+40);self.profMenu:EnableMouse(true)
  local choices={{0,'Любая добыча'},{-2,'Все материалы'},{-1,'Мои профессии'},{197,'Портняжное дело'},{165,'Кожевничество'},{171,'Алхимия'},{164,'Кузнечное дело'},{202,'Инженерия'},{333,'Наложение чар'},{185,'Кулинария'},{129,'Первая помощь'}}
  self.profLabels={};for i,v in ipairs(choices) do local id=v[1];self.profLabels[id]=v[2];button(self.profMenu,v[2],8,-8-(i-1)*28,219,function() self.db.prof=id;self.profMenu:Hide();changed() end) end;self.profMenu:Hide()
  self.classButton=check(f,'Экипировка моего класса',18,-166,340,function(v) self.db.classOnly=v;if not v then self.db.specOnly=false end;changed() end)
- self.specButton=button(f,'',202,-166,158,function() self.specMenu:SetShown(not self.specMenu:IsShown()) end)
+ self.specButton=button(f,'',202,-166,158,function() toggleMenu(self.specMenu) end)
  local _,class=UnitClass('player');local specs=self.gearSpecs[class] or {}
  self.specMenu=panel(nil,f,235,78+#specs*28);self.specMenu:SetPoint('TOPRIGHT',self.specButton,'BOTTOMRIGHT',0,-2);self.specMenu:SetFrameLevel(f:GetFrameLevel()+45);self.specMenu:EnableMouse(true)
  local function choose(index,enabled) self.db.gearSpec=index;self.db.specOnly=enabled;if enabled then self.db.classOnly=true end;self:RefreshGearProfile();self.specMenu:Hide();if self.atlas then self.atlas.results=nil;self.atlas.page=1;self.atlas.sourceCache=nil;if enabled and self.atlas.selectedItem and not self:ClassFits(self.items[self.atlas.selectedItem],self.atlas.selectedItem,true) then self.atlas.selectedItem=nil end end;changed();if self.atlas and self.atlas:IsShown() then self:RefreshAtlas() end end
@@ -57,9 +58,20 @@ function A:CreateSettings()
  self.specMenu:Hide();self.specButton:Hide()
  self.sortButton=button(f,'',18,-204,342,function() if self.db.specialFirst then self.db.specialFirst=false;self.db.sort='chance' elseif self.db.sort=='chance' then self.db.sort='quality' else self.db.specialFirst=true;self.db.sort='chance' end;changed() end)
  self.layerButton=button(f,'',18,-242,342,function() self.db.mapLayer=({all='mobs',mobs='vendors',vendors='all'})[self.db.mapLayer] or 'all';changed() end)
- button(f,'Дополнительно',18,-288,166,function() self.qualityMenu:Hide();self.profMenu:Hide();self.advanced:SetShown(not self.advanced:IsShown());f:SetHeight(self.advanced:IsShown() and 635 or 338) end)
- button(f,'К карте',194,-288,166,function() local id=WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() or self:Safe(C_Map and C_Map.GetBestMapForUnit,'player');if id then local ok=self:OpenMapAt(id);if ok then f:Hide() end end end)
- self.advanced=CreateFrame('Frame',nil,f);self.advanced:SetPoint('TOPLEFT',0,-333);self.advanced:SetSize(380,290)
+ label(f,'Оформление',18,-289,105,12)
+ self.themeSelect=button(f,'',125,-280,235,function() toggleMenu(self.themeMenu) end)
+ self.themeMenu=panel(nil,f,235,12+#self.themeOrder*34);self.themeMenu:SetPoint('TOPLEFT',self.themeSelect,'BOTTOMLEFT',0,-2);self.themeMenu:SetFrameLevel(f:GetFrameLevel()+40);self.themeMenu:EnableMouse(true)
+ for i,id in ipairs(self.themeOrder) do
+  local theme=self.themes[id];local row=button(self.themeMenu,'      '..theme.name,8,-8-(i-1)*34,219,function() self.themeMenu:Hide();self:SetTheme(id) end)
+  local swatch=row:CreateTexture(nil,'OVERLAY');swatch:SetSize(14,14);swatch:SetPoint('LEFT',12,0);swatch:SetColorTexture(theme.swatch[1],theme.swatch[2],theme.swatch[3],1)
+  local accent=row:CreateTexture(nil,'OVERLAY');accent:SetSize(14,3);accent:SetPoint('BOTTOMLEFT',swatch,'BOTTOMLEFT',0,0);accent:SetColorTexture(theme.accent[1],theme.accent[2],theme.accent[3],1)
+  row:SetScript('OnEnter',function(b) GameTooltip:SetOwner(b,'ANCHOR_RIGHT');self:AddTooltipLine(GameTooltip,theme.name);self:AddTooltipLine(GameTooltip,theme.note,.8,.8,.8);GameTooltip:Show() end)
+  row:SetScript('OnLeave',function() GameTooltip:Hide() end)
+ end
+ self.themeMenu:Hide()
+ button(f,'Дополнительно',18,-326,166,function() self:CloseSettingsMenus();self.advanced:SetShown(not self.advanced:IsShown());f:SetHeight(self.advanced:IsShown() and 705 or 376) end)
+ button(f,'К карте',194,-326,166,function() local id=WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() or self:Safe(C_Map and C_Map.GetBestMapForUnit,'player');if id then local ok=self:OpenMapAt(id);if ok then f:Hide() end end end)
+ self.advanced=CreateFrame('Frame',nil,f);self.advanced:SetPoint('TOPLEFT',0,-371);self.advanced:SetSize(380,322)
  label(self.advanced,'Вещей в карточке',18,-6,150,12);self.countButtons={}
  for i,n in ipairs({3,5,7}) do self.countButtons[n]=button(self.advanced,tostring(n),205+(i-1)*52,0,46,function() self.db.visibleItems=n;changed() end) end
  self.skinButton=check(self.advanced,'Снятие шкур',18,-38,170,function(v) self.db.skinning=v;changed() end)
@@ -68,19 +80,24 @@ function A:CreateSettings()
  self.sharedButton=check(self.advanced,'Общий / условный дроп',18,-105,342,function(v) self.db.sharedLoot=v;changed() end)
  self.vendorLevelButton=check(self.advanced,'Покупки: мой уровень и ниже',18,-137,342,function(v) self.db.vendorLevel=v;changed() end)
  self.relevantButton=check(self.advanced,'Торговцы: полезное моему персонажу',18,-169,342,function(v) self.db.vendorRelevant=v;changed() end)
- label(self.advanced,'Точки: QuestieDB Forever, справочник.\nForever: окна добычи, способ не разделён.\nДанные Everloot · CC BY-SA 4.0 · everloot.app',18,-209,342,10,{.75,.75,.7})
+ self.upgradeTipButton=check(self.advanced,'Оценка вещей во всех подсказках',18,-201,342,function(v) self.db.itemUpgrades=v end)
+ label(self.advanced,'Точки: QuestieDB Forever, справочник.\nForever: окна добычи, способ не разделён.\nДанные Everloot · CC BY-SA 4.0 · everloot.app',18,-241,342,10,{.75,.75,.7})
  self.advanced:Hide()
  f:SetScript('OnShow',function() if self.tip then self.tip:Hide() end end)
- f:SetScript('OnHide',function() self.qualityMenu:Hide();self.profMenu:Hide();self.specMenu:Hide() end)
+ f:SetScript('OnHide',function() self:CloseSettingsMenus() end)
  f:Hide();self:CreateLootCard();self:RefreshSettings()
 end
+function A:CloseSettingsMenus()
+ for _,menu in ipairs({self.qualityMenu,self.profMenu,self.specMenu,self.themeMenu}) do if menu then menu:Hide() end end
+end
 function A:RefreshSettings()
+ if self.themeSelect then self.themeSelect:SetText(self:Theme().name..'  v') end
  self.specButton:SetText(not self.db.specOnly and 'Спек: любой  v' or self.gearProfile and ((self.db.gearSpec and '' or 'Авто: ')..self.gearProfile[1]..'  v') or 'Спек: выбери  v')
  self.layerButton:SetText('Карта: '..(({all='мобы и торговцы',mobs='только мобы',vendors='только торговцы',none='только подземелья'})[self.db.mapLayer] or 'мобы и торговцы'))
- for _,pair in ipairs({{self.toggle,'enabled'},{self.unitButton,'unitLoot'},{self.classButton,'classOnly'},{self.skinButton,'skinning'},{self.pickButton,'pickpocket'},{self.observedButton,'observed'},{self.sharedButton,'sharedLoot'},{self.vendorLevelButton,'vendorLevel'},{self.relevantButton,'vendorRelevant'}}) do pair[1]:SetChecked(self.db[pair[2]]) end
+ for _,pair in ipairs({{self.toggle,'enabled'},{self.unitButton,'unitLoot'},{self.classButton,'classOnly'},{self.skinButton,'skinning'},{self.pickButton,'pickpocket'},{self.observedButton,'observed'},{self.sharedButton,'sharedLoot'},{self.vendorLevelButton,'vendorLevel'},{self.relevantButton,'vendorRelevant'},{self.upgradeTipButton,'itemUpgrades'}}) do pair[1]:SetChecked(self.db[pair[2]]) end
  local names={};for _,v in ipairs(qualityChoices) do self.qualityButtons[v[1]]:SetChecked(self.db.qualities[v[1]]);if self.db.qualities[v[1]] then names[#names+1]=v[2] end end
- self.qualitySelect:SetText((#names==9 and 'Все качества' or #names==0 and 'Ничего не выбрано' or #names<=2 and table.concat(names,' + ') or ('Выбрано качеств: '..#names))..'  ▾')
- self.profSelect:SetText((self.profLabels[self.db.prof] or 'Любая добыча')..'  ▾')
+ self.qualitySelect:SetText((#names==9 and 'Все качества' or #names==0 and 'Ничего не выбрано' or #names<=2 and table.concat(names,' + ') or ('Выбрано качеств: '..#names))..'  v')
+ self.profSelect:SetText((self.profLabels[self.db.prof] or 'Любая добыча')..'  v')
  self.sortButton:SetText(self.db.specialFirst and 'Порядок: особенное в начале' or self.db.sort=='chance' and 'Порядок: чаще выпадает' or 'Порядок: редкость вещи')
  for n,b in pairs(self.countButtons) do if n==self.db.visibleItems then b:Disable() else b:Enable() end end
 end
@@ -92,8 +109,8 @@ function A:CreateLootCard()
  t.portrait=t:CreateTexture(nil,'ARTWORK');t.portrait:SetSize(28,28);t.portrait:SetPoint('TOPLEFT',12,-12)
  t.title=label(t,'',48,-12,216,13,{1,.8,.35})
  t.subtitle=label(t,'',48,-32,235,10,{.72,.75,.68});t.subtitle:SetWordWrap(false)
- t.headerLine=t:CreateTexture(nil,'ARTWORK');t.headerLine:SetColorTexture(.75,.61,.3,.25);t.headerLine:SetPoint('TOPLEFT',12,-51);t.headerLine:SetSize(276,1)
- t.footerLine=t:CreateTexture(nil,'ARTWORK');t.footerLine:SetColorTexture(.75,.61,.3,.20);t.footerLine:SetSize(276,1)
+ t.headerLine=t:CreateTexture(nil,'ARTWORK');self:SkinRule(t.headerLine,.25);t.headerLine:SetPoint('TOPLEFT',12,-51);t.headerLine:SetSize(276,1)
+ t.footerLine=t:CreateTexture(nil,'ARTWORK');self:SkinRule(t.footerLine,.20);t.footerLine:SetSize(276,1)
  t.close=CreateFrame('Button',nil,t,'UIPanelCloseButton');t.close:SetPoint('TOPRIGHT',-3,-3);t.close:SetScript('OnClick',function() self:CloseInspection() end)
  t.unpin=button(t,'Открепить',164,-300,122,function() local pin=self.inspectPin or self.hoverPin;if self:IsInspectionTracked(pin) then self:ClearFocus(true,true) else self:PinInspection() end end);t.unpin:Hide()
  t.lootMode=button(t,'Вся добыча',14,-300,272,function()
@@ -113,7 +130,7 @@ function A:CreateLootCard()
   r.rarityBorder:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\Buttons\\WHITE8X8',edgeSize=2})
   r.rarityBorder:Hide()
   r.name=label(r,'',38,-4,220,12);r.name:SetWordWrap(false);r.meta=label(r,'',38,-23,220,10,{.8,.8,.7})
-  r.hover=r:CreateTexture(nil,'BACKGROUND');r.hover:SetAllPoints();r.hover:SetColorTexture(1,.78,.3,.12);r.hover:Hide()
+  r.hover=r:CreateTexture(nil,'BACKGROUND');r.hover:SetAllPoints();self:SkinHover(r.hover);r.hover:Hide()
   r.arrow=label(r,'>',260,-10,14,14,{1,.82,.4});r.arrow:Hide()
   r.separator=r:CreateTexture(nil,'BACKGROUND');r.separator:SetColorTexture(1,1,1,.04);r.separator:SetPoint('BOTTOMLEFT',38,0);r.separator:SetSize(235,1)
   r:SetScript('OnEnter',function(b) self.previewSerial=(self.previewSerial or 0)+1;b.hover:Show();b.arrow:SetShown(b.npcID~=nil);if (self.inspectPin or self.hoverPin) and b.npcID then GameTooltip:SetOwner(b,'ANCHOR_RIGHT');self:AddTooltipLine(GameTooltip,self.mobs[b.npcID].name);self:AddTooltipLine(GameTooltip,'Нажми: посмотреть предметы');GameTooltip:Show();return end;if (self.inspectPin or self.hoverPin) and b.itemID then GameTooltip:SetOwner(b,'ANCHOR_RIGHT');GameTooltip:SetHyperlink('item:'..b.itemID);self:ItemEvidence(GameTooltip,b.entry);GameTooltip:Show() end end)
@@ -169,7 +186,7 @@ function A:ShowTooltip(pin,force)
    local specialRank,specialName=self:SpecialRank(e[1]);local first=not e[4] and specialRank>0
    for j=start+1,start+(pin.page-1)*n+i-1 do if self:SpecialRank(rows[j][1])==specialRank then first=false;break end end
    r.special=first and specialName or nil;r.tint:SetColorTexture(c[1],c[2],c[3],first and .14 or 0)
-   r.meta:SetText((e[4] and 'Общий / условный · справочник' or e[2]==5 and 'У продавца' or (e[3]<0 and not e[4] and e[2]~=8 and e[2]~=14 and 'Шанс не измерен' or self:Chance(e)))..(e[2]==2 and ' · шкуры' or e[2]==3 and ' · кража' or ''))
+   r.meta:SetText(self:LootRowMeta(e))
    r.meta:SetWordWrap(false);r.entry=e
   end
  end
@@ -177,6 +194,18 @@ function A:ShowTooltip(pin,force)
  t.mobNext:SetText(pin.cell.vendor and 'К торговцам' or 'К группе мобов')
  t.sharedLoot:SetText(pin.sharedLoot and 'Добыча моба' or ('Общий дроп ('..shared..')'))
  self:LayoutLootCard(pin,shown,pages,#pin.cell.ids>1,limited,shared>0);t:Show()
+end
+-- Loot methods without a chance (vendor stock, quest rewards, crafting, containers)
+-- describe the source instead of claiming that a drop chance was not measured.
+local chanceMethods={[1]=true,[2]=true,[3]=true,[4]=true,[7]=true,[9]=true,[12]=true}
+function A:LootRowMeta(e)
+ local text
+ if e[4] then text='Общий / условный · справочник'
+ elseif e[2]==5 then text='У продавца'
+ elseif e[2]==6 then text='У продавца · '..self:Chance(e)
+ elseif chanceMethods[e[2]] and e[3]<0 then text='Шанс не измерен'
+ else text=self:Chance(e) end
+ return text..(e[2]==2 and ' · шкуры' or e[2]==3 and ' · кража' or '')
 end
 function A:CreateMinimapButton()
  if not Minimap then return end
@@ -186,8 +215,8 @@ function A:CreateMinimapButton()
  place()
  b:SetScript('OnDragStart',function() b.dragging=true;b:SetScript('OnUpdate',function() local x,y=GetCursorPosition();local cx,cy=Minimap:GetCenter();local scale=Minimap:GetEffectiveScale();self.db.minimapAngle=math.deg(math.atan2(y/scale-cy,x/scale-cx));place() end) end)
  b:SetScript('OnDragStop',function() b:SetScript('OnUpdate',nil);b.dragging=false end)
- b:SetScript('OnClick',function(_,mouse) if b.dragging then return end;if mouse=='RightButton' then self:ToggleTrackingMenu(b) else self:OpenAtlas() end;self:RefreshSettings() end)
- b:SetScript('OnEnter',function() GameTooltip:SetOwner(b,'ANCHOR_LEFT');self:AddTooltipLine(GameTooltip,'MobAtlas · Следопыт');self:AddTooltipLine(GameTooltip,'ЛКМ: атлас · ПКМ: отслеживание');self:AddTooltipLine(GameTooltip,'Перетащи: переместить кнопку');GameTooltip:Show() end)
+ b:SetScript('OnClick',function(_,mouse) if b.dragging then return end;if mouse=='RightButton' then self:ToggleTrackingMenu(b) elseif IsShiftKeyDown and IsShiftKeyDown() and self.OpenOverview then self:OpenOverview() else self:OpenAtlas() end;self:RefreshSettings() end)
+ b:SetScript('OnEnter',function() GameTooltip:SetOwner(b,'ANCHOR_LEFT');self:AddTooltipLine(GameTooltip,'MobAtlas · Следопыт');self:AddTooltipLine(GameTooltip,'ЛКМ: атлас · ПКМ: отслеживание');self:AddTooltipLine(GameTooltip,'Shift+ЛКМ: персонаж');self:AddTooltipLine(GameTooltip,'Перетащи: переместить кнопку');GameTooltip:Show() end)
  b:SetScript('OnLeave',function() GameTooltip:Hide() end)
 end
 local function readableString(value)
@@ -256,9 +285,36 @@ function A:HookUnitLoot()
   if types.Corpse then
    TooltipDataProcessor.AddTooltipPostCall(types.Corpse,function(t,data) self:UnitLootTooltip(t,data,true) end)
   end
+  if types.Item then TooltipDataProcessor.AddTooltipPostCall(types.Item,function(t,data) self:ItemUpgradeTooltip(t,data) end) end
  elseif GameTooltip.HookScript then
   GameTooltip:HookScript('OnTooltipSetUnit',function(t) self:UnitLootTooltip(t) end)
+  GameTooltip:HookScript('OnTooltipSetItem',function(t) self:ItemUpgradeTooltip(t) end)
  end
+end
+-- One line on any gear tooltip (bags, quest rewards, loot, links): how the item compares
+-- with what the character wears, scored for the chosen spec with its passives.
+local function insideAtlas(frame,atlas)
+ for _=1,8 do if not frame then return false end;if frame==atlas then return true end;frame=frame.GetParent and frame:GetParent() end
+ return false
+end
+function A:ItemUpgradeTooltip(tooltip,data)
+ if not self.db or not self.db.itemUpgrades or not tooltip then return end
+ if issecretvalue and issecretvalue(data) then data=nil end
+ local id=data and data.id
+ if issecretvalue and issecretvalue(id) then return end
+ if type(id)~='number' and tooltip.GetItem then
+  local _,link=self:Safe(tooltip.GetItem,tooltip)
+  if type(link)=='string' and not (issecretvalue and issecretvalue(link)) then id=tonumber(link:match('item:(%d+)')) end
+ end
+ if type(id)~='number' then return end
+ local item=self.items[id];if not item or item.classID~=2 and item.classID~=4 then return end
+ local owner=tooltip.GetOwner and self:Safe(tooltip.GetOwner,tooltip)
+ if self.atlas and insideAtlas(owner,self.atlas) then return end
+ local result=self:CompareItem(id)
+ if not result or not ({better=true,worse=true,later=true,empty=true,same=true})[result.state] then return end
+ local spec=self.gearProfile and self.gearProfile[1]
+ self:AddTooltipLine(tooltip,'Следопыт · '..result.text..(spec and (' · '..spec) or ''),self:ComparisonColor(result))
+ tooltip:Show()
 end
 -- Map detail providers can rebuild their layers after the pins are created.
 -- Follow the current canvas stack; exclude our own frames to avoid level escalation.
@@ -647,7 +703,8 @@ function A:AtlasSourceDescription(source)
     else detail='Купить: цена ещё неизвестна' end
    elseif method==10 then detail='Награда за задание'
    elseif method==11 then detail='Изготовление: '..source.source.name..(source.source.skill and (' · навык '..source.source.skill) or '')
-   else detail=(method==2 and 'Шкуры: ' or method==3 and 'Карманная кража: ' or 'Дроп: ')..self:Chance(source.entry) end
+   elseif method==13 then detail='Содержимое другого предмета'
+   else detail=(method==2 and 'Шкуры: ' or method==3 and 'Карманная кража: ' or method==12 and 'Сундук / объект: ' or 'Дроп: ')..self:Chance(source.entry) end
  if not source.location.mapID then detail=detail..' · нет координат' elseif source.location.kind=='entrance' then detail=detail..' · карта входа' end
  return detail
 end
@@ -671,7 +728,7 @@ function A:CreateAtlasSourcePane(f)
  self:CreateAtlasPreview(f)
  f.sourceRows={}
  for i=1,3 do
-  local row=CreateFrame('Button',nil,f,'BackdropTemplate');row:SetSize(408,55);row:SetPoint('TOPLEFT',456,-420-(i-1)*56);row:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});row:SetBackdropColor(.42,.34,.24,.12)
+  local row=CreateFrame('Button',nil,f,'BackdropTemplate');row:SetSize(408,55);row:SetPoint('TOPLEFT',456,-420-(i-1)*56);row:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});self:ThemeRow(row,'idle')
   row.zone=label(row,'',6,-2,306,10,{.9,.73,.43});row.zone:SetWordWrap(false)
   row.name=label(row,'',6,-17,299,12);row.name:SetWordWrap(false)
   row.meta=label(row,'',6,-34,300,9,{.73,.77,.7});row.meta:SetWordWrap(false)
@@ -680,8 +737,8 @@ function A:CreateAtlasSourcePane(f)
    local opened,reason=self:FocusAtlasSource(f.selectedItem,row.value)
    if not opened then f.sourceStatus:SetText(reason) end
   end)
-  row:SetScript('OnEnter',function(b) b:SetBackdropColor(.65,.48,.25,.22);if b.value then GameTooltip:SetOwner(b,'ANCHOR_RIGHT');self:AddTooltipLine(GameTooltip,b.name:GetText(),1,.85,.55);self:AddTooltipLine(GameTooltip,b.value.location.name);self:AddTooltipLine(GameTooltip,b.meta:GetText());GameTooltip:Show() end end)
-  row:SetScript('OnLeave',function(b) b:SetBackdropColor(.42,.34,.24,.12);GameTooltip:Hide() end)
+  row:SetScript('OnEnter',function(b) self:ThemeRow(b,'hover');if b.value then GameTooltip:SetOwner(b,'ANCHOR_RIGHT');self:AddTooltipLine(GameTooltip,b.name:GetText(),1,.85,.55);self:AddTooltipLine(GameTooltip,b.value.location.name);self:AddTooltipLine(GameTooltip,b.meta:GetText());GameTooltip:Show() end end)
+  row:SetScript('OnLeave',function(b) self:ThemeRow(b,'idle');GameTooltip:Hide() end)
   row:SetScript('OnClick',function(b) if b.value and b.value.location.mapID then GameTooltip:Hide();self:PreviewAtlasSource(b.value) end end)
   f.sourceRows[i]=row;row:Hide()
  end
@@ -751,7 +808,7 @@ end
 
 function A:CreateAtlas()
  local f=panel('MobAtlasAtlas',UIParent,880,660);self.atlas=f;f:SetPoint('CENTER');f:SetFrameStrata('DIALOG');f:EnableMouse(true)
- f:SetScale(.85*math.min(1.1875,(UIParent:GetHeight()-30)/660,(UIParent:GetWidth()-30)/880));f:SetBackdrop({bgFile=skin..'AtlasBook.tga'});f:SetBackdropColor(1,1,1,1);if f.skinHeaderRule then f.skinHeaderRule:Hide() end;for _,x in ipairs({16,456}) do local line=f:CreateTexture(nil,'ARTWORK');line:SetColorTexture(.65,.5,.3,.22);line:SetPoint('TOPLEFT',x,-40);line:SetSize(408,1) end;f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
+ f:SetScale(.85*math.min(1.1875,(UIParent:GetHeight()-30)/660,(UIParent:GetWidth()-30)/880));self:SkinPanel(f,{kind='book'});if f.skinHeaderRule then f.skinHeaderRule:Hide() end;for _,x in ipairs({16,456}) do local line=f:CreateTexture(nil,'ARTWORK');self:SkinRule(line,.22);line:SetPoint('TOPLEFT',x,-40);line:SetSize(408,1) end;f:SetMovable(true);f:RegisterForDrag('LeftButton');f:SetScript('OnDragStart',function() f:StartMoving() end);f:SetScript('OnDragStop',function() f:StopMovingOrSizing() end)
  tinsert(UISpecialFrames,'MobAtlasAtlas');f.category='upgrades';f.scope='all';f.page=1;f.myLevel=true;f.knownOnly=true
  label(f,'Следопыт · атлас добычи',16,-15,205,15,{1,.79,.32})
  local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-4,-4);close:SetScript('OnClick',function() f:Hide() end)
@@ -878,7 +935,7 @@ function A:CreateAtlas()
  f.rows={}
  for i=1,8 do
   local r=CreateFrame('Button',nil,f,'BackdropTemplate');r:SetSize(408,48);r:SetPoint('TOPLEFT',16,-166-(i-1)*51)
-  r:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});r:SetBackdropColor(.42,.34,.24,.12)
+  r:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8'});self:ThemeRow(r,'idle')
   r.icon=r:CreateTexture(nil,'ARTWORK');r.icon:SetSize(32,32);r.icon:SetPoint('TOPLEFT',7,-8)
   r.border=CreateFrame('Frame',nil,r,'BackdropTemplate');r.border:SetPoint('TOPLEFT',5,-6);r.border:SetSize(36,36);r.border:EnableMouse(false);r.border:SetBackdrop({edgeFile='Interface\\Buttons\\WHITE8X8',edgeSize=2})
   r.title=label(r,'',48,-5,338,12);r.title:SetWordWrap(false)
@@ -887,11 +944,11 @@ function A:CreateAtlas()
   r.action=label(r,'›',391,-16,15,15,{1,.8,.4})
   r.mapButton=button(r,'Где взять',340,-10,62,function() if r.itemID then self:SelectAtlasItem(r.itemID) end end)
   r:SetScript('OnEnter',function(b)
-   b:SetBackdropColor(.65,.48,.25,.22)
+   self:ThemeRow(b,'hover')
    local iid=b.itemID or f.selectedItem
    if iid then GameTooltip:SetOwner(b,'ANCHOR_RIGHT');if self:ComparisonInfo(iid) then GameTooltip:SetHyperlink('item:'..iid) else self:AddTooltipLine(GameTooltip,self:ItemDisplay(iid));self:AddTooltipLine(GameTooltip,self.atlasLoadFailures and self.atlasLoadFailures[iid] and 'Клиент не вернул описание. Источник указан по справочнику.' or 'Описание ещё загружается. Источник взят из справочника.',.75,.8,.72);self:HydrateAtlasItem(iid);self:ItemMetadataCredit(GameTooltip,iid) end;self:AddComparisonTooltip(GameTooltip,iid);if b.source then self:ItemEvidence(GameTooltip,b.source.entry);self:AddTooltipLine(GameTooltip,b.source.location.name,1,.85,.5);self:AddTooltipLine(GameTooltip,b.source.location.kind=='entrance' and 'Клик: вход в подземелье. Позиция босса неизвестна.' or b.source.location.mapID and 'Клик: оставить на карте только этот источник.' or 'Координат пока нет.',.8,.8,.7) end;GameTooltip:Show() end
   end)
-  r:SetScript('OnLeave',function(b) b:SetBackdropColor(.42,.34,.24,.12);GameTooltip:Hide() end)
+  r:SetScript('OnLeave',function(b) self:ThemeRow(b,'idle');GameTooltip:Hide() end)
   r:SetScript('OnClick',function(b)
    GameTooltip:Hide()
    if b.itemID then self:SelectAtlasItem(b.itemID)
@@ -966,7 +1023,7 @@ function A:RefreshAtlas()
    r.detail:SetTextColor(self:ComparisonColor(comparison))
    local slot=equipment and f.gearSlotNames[self:GearSlot(item)]
    r.meta:SetText((slot and slot..' · ' or '')..(special or qualities[item.quality] or 'Качество неизвестно')..(item.level and item.level>0 and (' · с '..item.level..' ур.') or ''))
-   r:SetBackdropColor(.42,.34,.24,iid==f.selectedItem and .35 or .12)
+   self:ThemeRow(r,iid==f.selectedItem and 'selected' or 'idle')
   end
  end
  if f.category=='upgrades' then
@@ -1083,7 +1140,7 @@ end
 
 function A:ToggleTrackingMenu(owner)
  if not self.trackingMenu then
-  local f=panel('MobAtlasTrackingMenu',UIParent,260,296);self.trackingMenu=f;f:SetFrameStrata('TOOLTIP');f:EnableMouse(true);tinsert(UISpecialFrames,'MobAtlasTrackingMenu')
+  local f=panel('MobAtlasTrackingMenu',UIParent,260,332);self.trackingMenu=f;f:SetFrameStrata('TOOLTIP');f:EnableMouse(true);tinsert(UISpecialFrames,'MobAtlasTrackingMenu')
   label(f,'Отслеживание',15,-15,220,14,{1,.82,.4})
   local close=CreateFrame('Button',nil,f,'UIPanelCloseButton');close:SetPoint('TOPRIGHT',-3,-3);close:SetScript('OnClick',function() f:Hide() end)
   local function layer()
@@ -1096,7 +1153,8 @@ function A:ToggleTrackingMenu(owner)
   f.unit=check(f,'Добыча при наведении',14,-145,225,function(v) self.db.unitLoot=v end)
   f.dungeons=check(f,'Подземелья и задания',14,-177,225,function(v) self.db.dungeonPins=v;layer() end)
   button(f,'Редкие мобы…',14,-213,232,function() f:Hide();if self.OpenRareSettings then self:OpenRareSettings() end end)
-  button(f,'Все настройки',14,-249,232,function() f:Hide();self.settings:Show();self:RefreshSettings() end)
+  button(f,'Персонаж',14,-249,232,function() f:Hide();if self.OpenOverview then self:OpenOverview() end end)
+  button(f,'Все настройки',14,-285,232,function() f:Hide();self.settings:Show();self:RefreshSettings() end)
   f:Hide()
  end
  local f=self.trackingMenu
@@ -1104,3 +1162,4 @@ function A:ToggleTrackingMenu(owner)
  f.mobs:SetChecked(self.db.enabled and (self.db.mapLayer=='all' or self.db.mapLayer=='mobs'));f.vendors:SetChecked(self.db.enabled and (self.db.mapLayer=='all' or self.db.mapLayer=='vendors'));f.prof:SetChecked(self.db.prof==-1);f.unit:SetChecked(self.db.unitLoot);f.dungeons:SetChecked(self.db.dungeonPins)
  f:ClearAllPoints();f:SetPoint('TOPRIGHT',owner,'BOTTOMRIGHT',0,-5);f:Show()
 end
+A.ui={label=label,button=button,panel=panel,check=check}

@@ -2,29 +2,51 @@
 
 # MobAtlas · Следопыт
 
-Атлас добычи, экипировки и заданий для **WoW Forever**. **Бета 0.7.23.**
+Атлас добычи, экипировки и заданий для **WoW Forever**: что падает с мобов и боссов, с каким шансом, где взять вещь получше для твоего спека и что делать дальше. **Бета 0.8.0.**
 
-A loot atlas, gear finder and dungeon quest guide for **WoW Forever**. **Beta 0.7.23.**
+A loot atlas, gear finder and character helper for **WoW Forever**: what creatures and bosses drop, how often, where to get a better item for your spec, and what to do next. **Beta 0.8.0.**
 
 [**Скачать / Download**](https://github.com/Simplepres/MobAtlas/releases/latest) · [Скриншоты / Gallery](#скриншоты--gallery) · [Сообщить о баге / Report an issue](https://github.com/Simplepres/MobAtlas/issues)
 
-## Что нового в 0.7.23
+## Что нового в 0.8.0
 
-- **Редкая добыча на карте.** Синие вещи и питомцы видны при любых фильтрах класса, качества и профессии. Общий дроп сам по себе не создаёт метку моба.
-- **Точнее источники.** Измеренный шанс конкретного моба больше не теряется из-за справочной записи без шанса.
+- **Точнее добыча и шансы.** Общий мировой дроп (самоцветы, рецепты, свитки, контракты) больше не выдаётся за добычу конкретного моба. Известные шансы боссов Classic видны, даже если у Forever есть запись без шанса. Шанс по 1–2 находкам помечен «~» и «мало данных». Шкуры и карманная кража больше не записываются как дроп с моба.
+- **Подбор вещей с учётом пассивок.** Учитываются эффекты «Если на персонаже»: урон от тьмы для жреца тьмы, огня и льда для мага, исцеление, проценты меткости, крита, уклонения. Меткость сверх нужной (с учётом талантов вроде «Средоточия тьмы» и «Точности») ценится меньше.
+- **Оценка вещей во всех подсказках.** Вещь в сумке, награда за задание или ссылка в чате показывают, лучше ли она надетой для твоего спека. Выключается в настройках.
+- **Окно «Персонаж».** Опыт и отдых, золото за сессию, прочность, место в сумках, время в игре, профессии с подсказкой про следующего учителя, короткий список «что дальше» и другие персонажи. У торговца есть кнопки «Продать серое» и «Починить». Открыть: Shift+клик по книжке, ПКМ → «Персонаж» или `/mobatlas hero`.
+- **Шесть тем оформления.** «Фолиант» (как раньше), «Чистый», «Полночь», «Кузня», «Роща», «Иней». Выбор в настройках, сохраняется для всех персонажей.
+- **Исправления.** Выпадающие списки настроек больше не перекрывают друг друга. Профессии видны, даже если раздел навыков свёрнут. Стрелки к редким мобам и значки «▾», которых не было в шрифте, заменены. Цена у торговца с особой валютой читается верно.
 
-## What’s new in 0.7.23
+## What’s new in 0.8.0
 
-- **Rare loot on the map.** Blue drops and pets stay visible under class, quality and profession filters. Shared loot alone does not create a creature marker.
-- **More accurate sources.** A measured creature drop rate no longer loses to an unmeasured reference link.
+- **More accurate loot and rates.** Shared world drops (gems, recipes, scrolls, writs) no longer count as a creature's own loot. Known Classic boss rates show even when Forever has an entry without a rate. Rates from one or two finds are marked “~” and “thin sample”. Skinning and pickpocket finds are no longer recorded as creature drops.
+- **Gear scoring with passives.** Equip effects count: Shadow damage for Shadow priests, Fire and Frost for mages, healing, and percent hit, crit and dodge. Hit beyond what you need (including talents such as Shadow Focus and Precision) is worth less.
+- **Item scores in every tooltip.** Items in bags, quest rewards and chat links show whether they beat what you wear for your spec. You can turn this off in settings.
+- **Character window.** XP and rest, gold this session, durability, bag space, time played, professions with the next trainer rank, a short “next steps” list and your other characters. At a merchant you get Sell grey items and Repair. Open it with Shift-click on the book, right-click → Character, or `/mobatlas hero`.
+- **Six themes.** Folio (the original), Clean, Midnight, Forge, Grove and Frost. Pick one in settings; it is shared by all characters.
+- **Fixes.** Settings drop-downs no longer overlap. Professions show even when the skills header is collapsed. Rare-creature arrows and drop-down marks that the font could not draw were replaced. Prices for items bought with special currency read correctly.
+
+**Цены аукциона / Auction prices.** MobAtlas не читает аукцион, поэтому неверные цены аукциона в других аддонах с ним не связаны. MobAtlas does not read the auction house, so wrong auction prices in other addons are not caused by it.
 
 [Как работает подбор экипировки / Gear discovery and comparison](docs/DEVELOPMENT-NOTES.ru.md#как-атлас-помогает-выбрать-экипировку)
 
 ## Установка / Install
 
-Распакуй **MobAtlas-0.7.23.zip** в `Interface/AddOns/` клиента Forever и полностью перезапусти WoW. Открой атлас через книжку у миникарты или `/mobatlas`. ПКМ по книжке открывает настройки отслеживания.
+Распакуй **MobAtlas-0.8.0.zip** в `Interface/AddOns/` клиента Forever и полностью перезапусти WoW (новые файлы и текстуры не подхватываются через `/reload`). Открой атлас через книжку у миникарты или `/mobatlas`. ПКМ по книжке открывает отслеживание, Shift+клик открывает окно персонажа.
 
-Extract **MobAtlas-0.7.23.zip** into the Forever client’s `Interface/AddOns/` folder and restart WoW. Click the minimap book or type `/mobatlas`. Right-click the book for tracking settings.
+Extract **MobAtlas-0.8.0.zip** into the Forever client’s `Interface/AddOns/` folder and fully restart WoW (new files and textures are not picked up by `/reload`). Click the minimap book or type `/mobatlas`. Right-click the book for tracking, Shift-click for the character window.
+
+macOS, из терминала / from Terminal:
+
+```sh
+cd "$HOME/Documents/World of Warcraft/_forever_/Interface/AddOns" && curl -L -o MobAtlas.zip https://github.com/Simplepres/MobAtlas/releases/download/v0.8.0/MobAtlas-0.8.0.zip && rm -rf MobAtlas && unzip -q MobAtlas.zip && rm MobAtlas.zip
+```
+
+## Темы оформления / Themes
+
+Превью цветов и текстур, не скриншот из игры. / A preview of colours and textures, not an in-game screenshot.
+
+![Превью тем оформления / Theme preview](docs/images/themes-preview.webp)
 
 ## Скриншоты / Gallery
 

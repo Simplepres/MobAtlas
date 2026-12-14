@@ -1,21 +1,60 @@
 local _,A=...
 _G.MobAtlas=A
-A.version='0.7.23';A.font='Interface\\AddOns\\MobAtlas\\Art\\NotoSans-Regular.ttf'
+A.version='0.8.0';A.font='Interface\\AddOns\\MobAtlas\\Art\\NotoSans-Regular.ttf'
 A.profNames={[129]='Первая помощь',[164]='Кузнечное дело',[165]='Кожевничество',[171]='Алхимия',[185]='Кулинария',[197]='Портняжное дело',[202]='Инженерное дело',[333]='Наложение чар'}
 A.methods={[1]='Добыча',[2]='Снятие шкур',[3]='Карманная кража',[4]='Forever · способ не разделён',[5]='Продажа · справочник QuestieDB',[6]='Продажа · личное наблюдение',[7]='Добыча · справочник Forever',[8]='Личная находка · способ не определён',[9]='Classic · vMaNGOS через KB',[10]='Награда за задание',[11]='Изготовление',[12]='Сундук / объект · Classic',[13]='Содержимое предмета',[14]='Forever · сообщение игрока'}
 function A:Safe(fn,...)
  if type(fn)~='function' then return end
  local ok,a,b,c,d,e,f,g,h=pcall(fn,...);if ok then return a,b,c,d,e,f,g,h end
 end
+-- Skill lines hidden under a collapsed header are not returned by the classic API.
+-- Expand collapsed headers for one read and restore them, so a folded "Professions"
+-- section in the character pane no longer hides the player's trades.
+local professionIDs={['First Aid']=129,Blacksmithing=164,Leatherworking=165,Alchemy=171,Herbalism=182,Cooking=185,Mining=186,Tailoring=197,Engineering=202,Enchanting=333,Fishing=356,Skinning=393,
+ ['Первая помощь']=129,['Кузнечное дело']=164,['Кожевничество']=165,['Алхимия']=171,['Травничество']=182,['Кулинария']=185,['Горное дело']=186,['Портняжное дело']=197,['Инженерное дело']=202,['Наложение чар']=333,['Рыбная ловля']=356,['Снятие шкур']=393}
+A.professionIDs=professionIDs
+function A:SkillLines(force)
+ local now=self:Safe(GetTime) or 0
+ if not force and self.skillCache and not self.skillCacheDirty then return self.skillCache end
+ local lines={}
+ if GetNumSkillLines and GetSkillLineInfo then
+  local reopened={}
+  local i=1
+  while i<=(self:Safe(GetNumSkillLines) or 0) and i<200 do
+   local name,header,expanded=self:Safe(GetSkillLineInfo,i)
+   if header and not expanded and ExpandSkillHeader and not (InCombatLockdown and InCombatLockdown()) then
+    reopened[#reopened+1]=name;self.skillEchoUntil=now+1;self:Safe(ExpandSkillHeader,i)
+   end
+   i=i+1
+  end
+  local section
+  for j=1,(self:Safe(GetNumSkillLines) or 0) do
+   local name,header,_,rank,temp,modifier,maxRank=self:Safe(GetSkillLineInfo,j)
+   if header then section=name
+   elseif type(name)=='string' then lines[#lines+1]={name=name,rank=tonumber(rank) or 0,max=tonumber(maxRank) or 0,bonus=(tonumber(temp) or 0)+(tonumber(modifier) or 0),section=section,id=professionIDs[name]} end
+  end
+  if #reopened>0 and CollapseSkillHeader then
+   local restore={};for _,name in ipairs(reopened) do restore[name]=true end
+   for j=(self:Safe(GetNumSkillLines) or 0),1,-1 do
+    local name,header,expanded=self:Safe(GetSkillLineInfo,j)
+    if header and expanded and restore[name] then restore[name]=nil;self:Safe(CollapseSkillHeader,j) end
+   end
+  end
+ end
+ self.skillCache=lines;self.skillCacheDirty=nil
+ return lines
+end
+function A:SkillLinesChanged()
+ local now=self:Safe(GetTime) or 0
+ if self.skillEchoUntil and now<=self.skillEchoUntil then return false end
+ self.skillCacheDirty=true;return true
+end
 function A:Professions()
  local result={}
  if GetProfessions and GetProfessionInfo then for _,idx in pairs({GetProfessions()}) do local _,_,_,_,_,_,id=GetProfessionInfo(idx);if id then result[id]=true end end end
- if GetNumSkillLines and GetSkillLineInfo then
-  for i=1,GetNumSkillLines() do local name,header=GetSkillLineInfo(i);if not header then
-   for id,pname in pairs(self.profNames) do if name==pname then result[id]=true end end
-   local english={['First Aid']=129,Blacksmithing=164,Leatherworking=165,Alchemy=171,Cooking=185,Tailoring=197,Engineering=202,Enchanting=333}
-   if english[name] then result[english[name]]=true end
-  end end
+ for _,line in ipairs(self:SkillLines()) do
+  for id,pname in pairs(self.profNames) do if line.name==pname then result[id]=true end end
+  if line.id then result[line.id]=true end
  end
  return result
 end
@@ -252,39 +291,145 @@ local function gearDpsWeight(profile,itemClass,slot,level)
  return 0
 end
 
--- Read only explicitly displayed, passive mana regeneration and weapon DPS missing from the API.
+-- Equip passives that the stats API may not report (school spell damage, healing,
+-- percent hit/crit/dodge, mana regeneration, weapon DPS) are read from the item's
+-- own tooltip lines, in English and Russian. They only fill stats the API left empty.
+local schoolWords={
+ {'SHADOW',{'shadow','тьм','темн','тёмн'}},{'FIRE',{'fire','огн','огон'}},{'FROST',{'frost','лед','лёд','льд','холод'}},
+ {'ARCANE',{'arcane','тайн'}},{'NATURE',{'nature','природ'}},{'HOLY',{'holy','свет'}}}
+local function findAny(text,words) for _,w in ipairs(words) do if text:find(w,1,true) then return true end end end
+local function firstNumber(text) local n=text:match('(%d+[%.,]?%d*)');return n and tonumber((n:gsub(',','.'))) end
+function A:ParseEquipLine(text,out)
+ local dps=text:match('^%(([%d.,]+) damage per second%)$') or text:match('^%(([%d.,]+) ед%. урона в секунду%)$')
+ if dps then out.dps=tonumber((dps:gsub(',','.')));return end
+ local equip=text:match('^equip: (.+)$') or text:match('^если на персонаже: (.+)$') or text:match('^при надевании: (.+)$')
+ if not equip then return end
+ local n=firstNumber(equip);if not n then return end
+ local percent=equip:find('%',1,true)~=nil
+ local spells=findAny(equip,{'spell','заклинан'})
+ if findAny(equip,{'mana per 5','mana every 5','маны раз в 5','ед. маны каждые 5','маны за 5'}) then out.MANA_REGENERATION=(out.MANA_REGENERATION or 0)+n;return end
+ if percent and findAny(equip,{'chance to hit','вероятность попадания','шанс попадания','меткост'}) then
+  if spells then out.HIT_SPELL_RATING=(out.HIT_SPELL_RATING or 0)+n else out.HIT_MELEE_RATING=(out.HIT_MELEE_RATING or 0)+n;out.HIT_RANGED_RATING=(out.HIT_RANGED_RATING or 0)+n end
+  return
+ end
+ if percent and findAny(equip,{'critical strike','критическ'}) then
+  if spells then out.CRIT_SPELL_RATING=(out.CRIT_SPELL_RATING or 0)+n else out.CRIT_MELEE_RATING=(out.CRIT_MELEE_RATING or 0)+n;out.CRIT_RANGED_RATING=(out.CRIT_RANGED_RATING or 0)+n end
+  return
+ end
+ if percent and findAny(equip,{'dodge','уклон'}) then out.DODGE_RATING=(out.DODGE_RATING or 0)+n;return end
+ if percent and findAny(equip,{'parry','парир'}) then out.PARRY_RATING=(out.PARRY_RATING or 0)+n;return end
+ if percent and findAny(equip,{'block','блок'}) then out.BLOCK_RATING=(out.BLOCK_RATING or 0)+n;return end
+ if percent then return end
+ local healing=findAny(equip,{'healing','исцел','лечен'})
+ local damage=findAny(equip,{'damage','урон'})
+ if not spells and not findAny(equip,{'magical','магическ'}) then
+  if findAny(equip,{'attack power','силу атаки','сила атаки','силы атаки'}) then
+   if findAny(equip,{'ranged','дальн'}) then out.RANGED_ATTACK_POWER=(out.RANGED_ATTACK_POWER or 0)+n else out.ATTACK_POWER=(out.ATTACK_POWER or 0)+n end
+  end
+  return
+ end
+ if damage and healing then out.SPELL_POWER=(out.SPELL_POWER or 0)+n;return end
+ if healing then out.HEALING_DONE=(out.HEALING_DONE or 0)+n;return end
+ if damage then
+  for _,school in ipairs(schoolWords) do if findAny(equip,school[2]) then out[school[1]..'_DAMAGE_DONE']=(out[school[1]..'_DAMAGE_DONE'] or 0)+n;return end end
+  out.SPELL_DAMAGE_DONE=(out.SPELL_DAMAGE_DONE or 0)+n
+ end
+end
+function A:TooltipEquipStats(link)
+ self.gearTooltipStats=self.gearTooltipStats or {}
+ local cached=self.gearTooltipStats[link];if cached then return cached end
+ local payload=type(link)=='number' and ('item:'..link) or type(link)=='string' and (link:match('|H(item:[^|]+)|h') or link)
+ local info=payload and self:Safe(C_TooltipInfo and C_TooltipInfo.GetHyperlink,payload)
+ if type(info)~='table' or type(info.lines)~='table' then return end
+ local out={}
+ for _,line in ipairs(info.lines) do
+  local text=line.leftText
+  if not (issecretvalue and issecretvalue(text)) and type(text)=='string' then
+   self:ParseEquipLine(self:SearchText(text:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','')),out)
+  end
+ end
+ self.gearTooltipStats[link]=out
+ return out
+end
 function A:GearComparisonStats(link,profile,itemClass,slot,level)
  local stats=self:ComparisonStats(link)
  if not profile then return stats end
- local needDps=gearDpsWeight(profile,itemClass,slot,level)>0 and (not stats or itemStat(stats,'DAMAGE_PER_SECOND')==0)
- local needMp5=profile.weights.MP5 and (not stats or weightedStat(stats,'MP5')==0)
- if not needDps and not needMp5 then return stats end
- self.gearTooltipStats=self.gearTooltipStats or {}
- local fallback=self.gearTooltipStats[link]
- if not fallback then
-  local payload=type(link)=='number' and ('item:'..link) or link:match('|H(item:[^|]+)|h') or link
-  local info=self:Safe(C_TooltipInfo and C_TooltipInfo.GetHyperlink,payload)
-  if type(info)~='table' or type(info.lines)~='table' then return stats end
-  fallback={}
-  for _,line in ipairs(info.lines) do
-   local text=line.leftText
-   if not (issecretvalue and issecretvalue(text)) and type(text)=='string' then
-    text=self:SearchText(text:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r',''))
-    local dps=text:match('^%(([%d.,]+) damage per second%)$') or text:match('^%(([%d.,]+) ед%. урона в секунду%)$')
-    if dps then fallback.dps=tonumber((dps:gsub(',','.'))) end
-    local mp5=text:match('^equip: restores (%d+) mana per 5 sec') or text:match('^equip: restores (%d+) mana every 5 sec')
-     or text:match('^если на персонаже: восстанавливает (%d+) ед%. маны раз в 5 сек')
-    if mp5 then fallback.mp5=tonumber(mp5) end
-   end
-  end
-  self.gearTooltipStats[link]=fallback
- end
- if not (needDps and fallback.dps or needMp5 and fallback.mp5) then return stats end
- local complete={}
+ local parsed=self:TooltipEquipStats(link)
+ if not parsed or not next(parsed) then return stats end
+ local complete={};local added=false
  for key,value in pairs(stats or {}) do complete[key]=value end
- if needDps then complete.ITEM_MOD_DAMAGE_PER_SECOND_SHORT=fallback.dps end
- if needMp5 then complete.ITEM_MOD_MANA_REGENERATION_SHORT=fallback.mp5 end
- return complete
+ for key,value in pairs(parsed) do
+  if key=='dps' then
+   if itemStat(complete,'DAMAGE_PER_SECOND')==0 then complete.ITEM_MOD_DAMAGE_PER_SECOND_SHORT=value;added=true end
+  elseif itemStat(complete,key)==0 then complete['ITEM_MOD_'..key..'_SHORT']=value;added=true end
+ end
+ return added and complete or stats
+end
+
+-- Classic items show hit, crit, dodge, parry and block as whole percents, not ratings.
+-- One percent is worth several points of a primary stat, so convert before weighting.
+local percentKeys={MELEE_HIT=7,RANGED_HIT=7,SPELL_HIT=9,MELEE_CRIT=7,RANGED_CRIT=7,SPELL_CRIT=8,DODGE=9,PARRY=8,BLOCK=4}
+function A:UsesPercentRatings()
+ if self.percentRatings==nil then
+  local version=self:Safe(GetBuildInfo);local major=type(version)=='string' and tonumber(version:match('^(%d+)'))
+  self.percentRatings=major==1 or major==nil
+ end
+ return self.percentRatings
+end
+-- Talent hit that covers the stat: Precision, Surefooted, Nature's Guidance and the
+-- school talents of mages, priests and warlocks. Names in English and Russian.
+local hitTalents={
+ {names={'Precision','Точность'},class='ROGUE',kind='melee',per=1},
+ {names={'Surefooted','Твердая поступь','Твёрдая поступь','Уверенная поступь'},class='HUNTER',kind='physical',per=1},
+ {names={"Nature's Guidance",'Покровительство природы','Наставление природы'},class='SHAMAN',kind='all',per=1},
+ {names={'Elemental Precision','Точность стихий','Стихийная точность'},class='MAGE',kind='spell',per=2,schools={FIRE=true,FROST=true}},
+ {names={'Arcane Focus','Средоточие тайной магии','Фокусировка на тайной магии'},class='MAGE',kind='spell',per=2,schools={ARCANE=true}},
+ {names={'Shadow Focus','Средоточие тьмы','Фокусировка на тьме'},class='PRIEST',kind='spell',per=2,schools={SHADOW=true}},
+ {names={'Suppression','Подавление'},class='WARLOCK',kind='spell',per=2,schools={SHADOW=true}},
+}
+function A:TalentHit(profile)
+ local _,class=UnitClass('player');local melee,spell=0,0
+ local numTabs=self:Safe(GetNumTalentTabs) or 0
+ if type(numTabs)~='number' or numTabs<=0 or not GetTalentInfo then return 0,0 end
+ local ranks={}
+ for tab=1,numTabs do for index=1,(self:Safe(GetNumTalents,tab) or 0) do
+  local name,_,_,_,rank=self:Safe(GetTalentInfo,tab,index)
+  if type(name)=='string' and type(rank)=='number' and rank>0 then ranks[name]=rank end
+ end end
+ for _,t in ipairs(hitTalents) do if t.class==class then
+  local rank=0;for _,n in ipairs(t.names) do rank=math.max(rank,ranks[n] or 0) end
+  if rank>0 then
+   local bonus=rank*t.per
+   if t.kind=='melee' or t.kind=='physical' or t.kind=='all' then melee=melee+bonus end
+   if t.kind=='all' or t.kind=='spell' and (not t.schools or profile and profile.school and t.schools[profile.school]) then spell=spell+bonus end
+  end
+ end end
+ return melee,spell
+end
+-- Current hit from worn gear and talents. Hit beyond what same-level and slightly
+-- higher creatures need is worth little, so its weight drops once covered.
+function A:HitCoverage(profile)
+ local key=tostring(profile)
+ local now=self:Safe(GetTime) or 0
+ self.hitCoverage=self.hitCoverage or {}
+ local cached=self.hitCoverage[key]
+ if cached and now-cached.time<5 then return cached.melee,cached.spell end
+ local talentMelee,talentSpell=self:TalentHit(profile)
+ local melee=(tonumber((self:Safe(GetHitModifier))) or 0)+talentMelee
+ local spell=(tonumber((self:Safe(GetSpellHitModifier))) or 0)+talentSpell
+ self.hitCoverage[key]={melee=melee,spell=spell,time=now,talentMelee=talentMelee,talentSpell=talentSpell}
+ return melee,spell
+end
+local hitCap={MELEE_HIT=6,RANGED_HIT=6,SPELL_HIT=5}
+function A:StatWeight(profile,key)
+ local weight=profile.weights[key] or 0
+ if self:UsesPercentRatings() and percentKeys[key] then weight=weight*percentKeys[key] end
+ if hitCap[key] then
+  local melee,spell=self:HitCoverage(profile)
+  local have=key=='SPELL_HIT' and spell or melee
+  if have>=hitCap[key] then weight=weight*.15 end
+ end
+ return weight
 end
 
 function A:ScoreGear(stats,profile,itemClass,slot,level)
@@ -299,15 +444,15 @@ function A:ScoreGear(stats,profile,itemClass,slot,level)
   damage=damage+itemStat(stats,profile.school..'_DAMAGE_DONE')
  end
  local total=dps*dpsWeight
- for key,weight in pairs(profile.weights) do
+ for key in pairs(profile.weights) do
   local value=key=='SPELL_DAMAGE' and damage or key=='HEALING' and healing or weightedStat(stats,key)
-  total=total+value*weight
+  total=total+value*self:StatWeight(profile,key)
  end
  return total
 end
 
 local function formatGearPercent(value)
- if math.abs(value)<.05 then return '≈ 0%' end
+ if math.abs(value)<.05 then return '~0%' end
  return math.abs(value)<10 and string.format('%+.1f%%',value) or string.format('%+.0f%%',value)
 end
 
@@ -421,7 +566,9 @@ function A:Loot(id,skills,forceSpecial,includeRareFinds,rareOnly,ignoreClass)
    local copy={};for i=1,8 do copy[i]=entry[i] end;copy.alternatives={entry};copy.priority=priority;unique[entry[1]]=copy
   else
    local alternatives=previous.alternatives;alternatives[#alternatives+1]=entry
-   if priority>previous.priority then local copy={};for i=1,8 do copy[i]=entry[i] end;copy.alternatives=alternatives;copy.priority=priority;unique[entry[1]]=copy end
+   -- Same evidence tier: a measured rate beats an unmeasured reference link.
+   local better=priority>previous.priority or priority==previous.priority and (previous[3] or -1)<0 and (entry[3] or -1)>=0
+   if better then local copy={};for i=1,8 do copy[i]=entry[i] end;copy.alternatives=alternatives;copy.priority=priority;unique[entry[1]]=copy end
   end
  end end
  local direct=0
@@ -443,11 +590,23 @@ function A:Loot(id,skills,forceSpecial,includeRareFinds,rareOnly,ignoreClass)
   end
   if (forceSpecial or self.db.specialFirst) and not (mob and mob.vendor) then local ar,br=self:SpecialRank(a[1]),self:SpecialRank(b[1]);if ar~=br then return ar>br end end
   if (mob and mob.vendor or self.db.sort=='quality') and aq~=bq then return aq>bq end
-  if a[3]~=b[3] then return a[3]>b[3] end
+  local ar,br=self:SortRate(a),self:SortRate(b)
+  if ar~=br then return ar>br end
   if aq~=bq then return aq>bq end
   return a[1]<b[1]
  end)
  return out,direct
+end
+-- Ranking value for a drop rate. Observed Forever rates use the lower bound of a
+-- 90% Wilson interval, so 1 drop in 3 windows does not outrank 30 in 85.
+function A:SortRate(entry)
+ local rate=entry[3] or -1
+ if entry[2]~=4 or rate<0 then return rate end
+ local k,n=tonumber(entry[5]),tonumber(entry[6])
+ if not k or not n or n<=0 then return rate end
+ local z=1.645;local p=k/n;local z2=z*z
+ local low=(p+z2/(2*n)-z*math.sqrt(p*(1-p)/n+z2/(4*n*n)))/(1+z2/n)
+ return math.max(0,low)*100
 end
 function A:Chance(entry)
  if entry[2]==10 then return 'Награда за задание' end
@@ -466,7 +625,10 @@ function A:Chance(entry)
  end
  if entry[2]==4 then
   local historical=entry[8] and self.foreverAsOf and entry[8]~=self.foreverAsOf:sub(1,10)
-  return string.format('%.3g%% · Forever',entry[3])..(historical and (' · архив '..entry[8]) or '')
+  local drops,windows=tonumber(entry[5]),tonumber(entry[6])
+  -- Most observed rates rest on one or two drops. Say so instead of presenting 1/3 as a firm 33%.
+  local thin=drops and windows and (drops<3 or windows<20)
+  return (thin and '~' or '')..string.format('%.3g%% · Forever',entry[3])..(thin and (' · мало данных '..drops..'/'..windows) or '')..(historical and (' · архив '..entry[8]) or '')
  end
  if entry[3]<0 then return 'шанс неизвестен' end
  return string.format('%.4g%% · Classic',entry[3])
@@ -514,7 +676,7 @@ function A:Invalidate()
 end
 function A:Init()
  MobAtlasDB=type(MobAtlasDB)=='table' and MobAtlasDB or {};self.db=MobAtlasDB
- local defaults={specialMobsOnly=false,specOnly=false,rareEnabled=true,rareAlerts=true,rareSound=true,rareMap=true,rareMinimap=true,rareMaxRange=true,habitatGlow=true,dungeonPins=true,language='auto',enabled=true,quality='all',classOnly=false,prof=0,skinning=true,pickpocket=false,visibleItems=5,sort='chance',unitLoot=true,observed=true,minimapAngle=225,sharedLoot=false,vendorLevel=true,vendorRelevant=true,mapLayer='all',specialFirst=true}
+ local defaults={specialMobsOnly=false,specOnly=false,rareEnabled=true,rareAlerts=true,rareSound=true,rareMap=true,rareMinimap=true,rareMaxRange=true,habitatGlow=true,dungeonPins=true,language='auto',enabled=true,quality='all',classOnly=false,prof=0,skinning=true,pickpocket=false,visibleItems=5,sort='chance',unitLoot=true,observed=true,minimapAngle=225,sharedLoot=false,vendorLevel=true,vendorRelevant=true,mapLayer='all',specialFirst=true,itemUpgrades=true}
  for k,v in pairs(defaults) do if self.db[k]==nil then self.db[k]=v end end
  if self.db.language~='auto' and self.db.language~='ruRU' and self.db.language~='enUS' then self.db.language='auto' end
  if not ({all=true,green=true,blue=true,both=true})[self.db.quality] then self.db.quality='all' end
@@ -541,6 +703,7 @@ function A:Init()
   elseif msg=='map' then local id=WorldMapFrame and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID() or self:Safe(C_Map and C_Map.GetBestMapForUnit,'player');if id then local ok,why=self:OpenMapAt(id);if not ok and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(self:L(why)) end end
   elseif msg=='rares' and self.OpenRareSettings then self:OpenRareSettings()
   elseif msg=='prep' then self:OpenPreparation()
+  elseif (msg=='hero' or msg=='me' or msg=='персонаж') and self.OpenOverview then self:OpenOverview()
   elseif msg=='settings' then self.settings:SetShown(not self.settings:IsShown());self:RefreshSettings()
   else self:OpenAtlas(msg~='' and msg or nil) end
  end
@@ -583,9 +746,15 @@ A.events:SetScript('OnEvent',function(_,event,arg,success)
    A:RefreshSettings();A:Invalidate()
    if A.atlas and A.atlas:IsShown() then A:RefreshAtlas() end
   end
+ elseif event=='SKILL_LINES_CHANGED' and A.db then
+  if A:SkillLinesChanged() then
+   A:Invalidate()
+   if A.atlas and A.atlas:IsShown() then A:RefreshAtlas() end
+   if A.RefreshOverview then A:RefreshOverview() end
+  end
  elseif event=='PLAYER_LOGIN' then A:Init()
  elseif A.db and (event=='QUEST_LOG_UPDATE' or event=='QUEST_ACCEPTED' or event=='QUEST_TURNED_IN') then A:QuestLogChanged(event)
- elseif A.db and (event=='LOOT_OPENED' or event=='LOOT_READY' or event=='LOOT_SLOT_CHANGED') then A:CaptureLoot()
+ elseif A.db and (event=='LOOT_OPENED' or event=='LOOT_READY' or event=='LOOT_SLOT_CHANGED') then A:CaptureLoot(event)
  elseif A.db and (event=='MERCHANT_SHOW' or event=='MERCHANT_UPDATE') then A:CaptureMerchant()
  elseif A.db then
   A:Invalidate()
@@ -653,6 +822,15 @@ function A:ApplyCatalog()
  end
  local referenceEntries,sharedEntries={},{}
  local classicPools={{},{},{}}
+ -- A reference link carries no rate. When the same item is linked to many different
+ -- creatures (gems, writs, profession plans, world BoE blues), it is a shared pool,
+ -- not this creature's own loot, and must not be listed or ranked as if it were.
+ local referenceSpread={}
+ for _,c in pairs(self.catalog) do
+  local seen={}
+  for _,iid in ipairs(c.referenceLoot or {}) do if not seen[iid] then seen[iid]=true;referenceSpread[iid]=(referenceSpread[iid] or 0)+1 end end
+ end
+ self.sharedReferenceThreshold=self.sharedReferenceThreshold or 8
  for id,c in pairs(self.catalog) do
   local mob=self.mobs[id]
   if mob or c.vendor or c.referenceLoot or c.reportedLoot then
@@ -672,7 +850,8 @@ function A:ApplyCatalog()
    for _,iid in ipairs(c.reportedLoot or {}) do if self.items[iid] and not reports[iid] then mob.loot[#mob.loot+1]={iid,14,-1,false} end end
    for _,iid in ipairs(c.referenceLoot or {}) do if not existing[iid] then
     -- Catalog entries have no NPC-specific rate or counters and are read-only.
-    local shared=((self.commonWorldItems or {})[iid] or conditional[iid] and not direct[iid])==true
+    local spread=(referenceSpread[iid] or 0)>=self.sharedReferenceThreshold
+    local shared=((self.commonWorldItems or {})[iid] or (spread or conditional[iid]) and not direct[iid])==true
     local pool=shared and sharedEntries or referenceEntries
     local entry=pool[iid]
     if not entry then entry={iid,7,-1,shared};pool[iid]=entry end
@@ -705,9 +884,15 @@ function A:CaptureMerchant()
   if iid then
    local info=self:Safe(C_MerchantFrame and C_MerchantFrame.GetItemInfo,i)
    if type(info)~='table' then
-    local name,texture,price,quantity,stock,usable,extended=self:Safe(GetMerchantItemInfo,i)
-    info={name=name,texture=texture,price=price,stackCount=quantity,numAvailable=stock,hasExtendedCost=extended}
+    -- Modern clients return isPurchasable before isUsable, so the 7th value is not
+    -- the extended-cost flag. GetMerchantItemCostInfo answers that question directly.
+    local name,texture,price,quantity,stock=self:Safe(GetMerchantItemInfo,i)
+    info={name=name,texture=texture,price=price,stackCount=quantity,numAvailable=stock}
    end
+   local costs=self:Safe(GetMerchantItemCostInfo,i)
+   if type(costs)=='number' and costs>0 then info.hasExtendedCost=true end
+   info.hasExtendedCost=info.hasExtendedCost==true
+   if type(info.price)~='number' then info.price=-1 end
    local item={name=info.name or ('Предмет #'..iid),quality=-1,classID=-1,subclass=-1,prof={}}
    for key,value in pairs(self.items[iid] or {}) do item[key]=value end
    local client=self:ComparisonInfo(iid,true)
