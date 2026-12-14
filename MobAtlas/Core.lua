@@ -291,39 +291,145 @@ local function gearDpsWeight(profile,itemClass,slot,level)
  return 0
 end
 
--- Read only explicitly displayed, passive mana regeneration and weapon DPS missing from the API.
+-- Equip passives that the stats API may not report (school spell damage, healing,
+-- percent hit/crit/dodge, mana regeneration, weapon DPS) are read from the item's
+-- own tooltip lines, in English and Russian. They only fill stats the API left empty.
+local schoolWords={
+ {'SHADOW',{'shadow','тьм','темн','тёмн'}},{'FIRE',{'fire','огн','огон'}},{'FROST',{'frost','лед','лёд','льд','холод'}},
+ {'ARCANE',{'arcane','тайн'}},{'NATURE',{'nature','природ'}},{'HOLY',{'holy','свет'}}}
+local function findAny(text,words) for _,w in ipairs(words) do if text:find(w,1,true) then return true end end end
+local function firstNumber(text) local n=text:match('(%d+[%.,]?%d*)');return n and tonumber((n:gsub(',','.'))) end
+function A:ParseEquipLine(text,out)
+ local dps=text:match('^%(([%d.,]+) damage per second%)$') or text:match('^%(([%d.,]+) ед%. урона в секунду%)$')
+ if dps then out.dps=tonumber((dps:gsub(',','.')));return end
+ local equip=text:match('^equip: (.+)$') or text:match('^если на персонаже: (.+)$') or text:match('^при надевании: (.+)$')
+ if not equip then return end
+ local n=firstNumber(equip);if not n then return end
+ local percent=equip:find('%',1,true)~=nil
+ local spells=findAny(equip,{'spell','заклинан'})
+ if findAny(equip,{'mana per 5','mana every 5','маны раз в 5','ед. маны каждые 5','маны за 5'}) then out.MANA_REGENERATION=(out.MANA_REGENERATION or 0)+n;return end
+ if percent and findAny(equip,{'chance to hit','вероятность попадания','шанс попадания','меткост'}) then
+  if spells then out.HIT_SPELL_RATING=(out.HIT_SPELL_RATING or 0)+n else out.HIT_MELEE_RATING=(out.HIT_MELEE_RATING or 0)+n;out.HIT_RANGED_RATING=(out.HIT_RANGED_RATING or 0)+n end
+  return
+ end
+ if percent and findAny(equip,{'critical strike','критическ'}) then
+  if spells then out.CRIT_SPELL_RATING=(out.CRIT_SPELL_RATING or 0)+n else out.CRIT_MELEE_RATING=(out.CRIT_MELEE_RATING or 0)+n;out.CRIT_RANGED_RATING=(out.CRIT_RANGED_RATING or 0)+n end
+  return
+ end
+ if percent and findAny(equip,{'dodge','уклон'}) then out.DODGE_RATING=(out.DODGE_RATING or 0)+n;return end
+ if percent and findAny(equip,{'parry','парир'}) then out.PARRY_RATING=(out.PARRY_RATING or 0)+n;return end
+ if percent and findAny(equip,{'block','блок'}) then out.BLOCK_RATING=(out.BLOCK_RATING or 0)+n;return end
+ if percent then return end
+ local healing=findAny(equip,{'healing','исцел','лечен'})
+ local damage=findAny(equip,{'damage','урон'})
+ if not spells and not findAny(equip,{'magical','магическ'}) then
+  if findAny(equip,{'attack power','силу атаки','сила атаки','силы атаки'}) then
+   if findAny(equip,{'ranged','дальн'}) then out.RANGED_ATTACK_POWER=(out.RANGED_ATTACK_POWER or 0)+n else out.ATTACK_POWER=(out.ATTACK_POWER or 0)+n end
+  end
+  return
+ end
+ if damage and healing then out.SPELL_POWER=(out.SPELL_POWER or 0)+n;return end
+ if healing then out.HEALING_DONE=(out.HEALING_DONE or 0)+n;return end
+ if damage then
+  for _,school in ipairs(schoolWords) do if findAny(equip,school[2]) then out[school[1]..'_DAMAGE_DONE']=(out[school[1]..'_DAMAGE_DONE'] or 0)+n;return end end
+  out.SPELL_DAMAGE_DONE=(out.SPELL_DAMAGE_DONE or 0)+n
+ end
+end
+function A:TooltipEquipStats(link)
+ self.gearTooltipStats=self.gearTooltipStats or {}
+ local cached=self.gearTooltipStats[link];if cached then return cached end
+ local payload=type(link)=='number' and ('item:'..link) or type(link)=='string' and (link:match('|H(item:[^|]+)|h') or link)
+ local info=payload and self:Safe(C_TooltipInfo and C_TooltipInfo.GetHyperlink,payload)
+ if type(info)~='table' or type(info.lines)~='table' then return end
+ local out={}
+ for _,line in ipairs(info.lines) do
+  local text=line.leftText
+  if not (issecretvalue and issecretvalue(text)) and type(text)=='string' then
+   self:ParseEquipLine(self:SearchText(text:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','')),out)
+  end
+ end
+ self.gearTooltipStats[link]=out
+ return out
+end
 function A:GearComparisonStats(link,profile,itemClass,slot,level)
  local stats=self:ComparisonStats(link)
  if not profile then return stats end
- local needDps=gearDpsWeight(profile,itemClass,slot,level)>0 and (not stats or itemStat(stats,'DAMAGE_PER_SECOND')==0)
- local needMp5=profile.weights.MP5 and (not stats or weightedStat(stats,'MP5')==0)
- if not needDps and not needMp5 then return stats end
- self.gearTooltipStats=self.gearTooltipStats or {}
- local fallback=self.gearTooltipStats[link]
- if not fallback then
-  local payload=type(link)=='number' and ('item:'..link) or link:match('|H(item:[^|]+)|h') or link
-  local info=self:Safe(C_TooltipInfo and C_TooltipInfo.GetHyperlink,payload)
-  if type(info)~='table' or type(info.lines)~='table' then return stats end
-  fallback={}
-  for _,line in ipairs(info.lines) do
-   local text=line.leftText
-   if not (issecretvalue and issecretvalue(text)) and type(text)=='string' then
-    text=self:SearchText(text:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r',''))
-    local dps=text:match('^%(([%d.,]+) damage per second%)$') or text:match('^%(([%d.,]+) ед%. урона в секунду%)$')
-    if dps then fallback.dps=tonumber((dps:gsub(',','.'))) end
-    local mp5=text:match('^equip: restores (%d+) mana per 5 sec') or text:match('^equip: restores (%d+) mana every 5 sec')
-     or text:match('^если на персонаже: восстанавливает (%d+) ед%. маны раз в 5 сек')
-    if mp5 then fallback.mp5=tonumber(mp5) end
-   end
-  end
-  self.gearTooltipStats[link]=fallback
- end
- if not (needDps and fallback.dps or needMp5 and fallback.mp5) then return stats end
- local complete={}
+ local parsed=self:TooltipEquipStats(link)
+ if not parsed or not next(parsed) then return stats end
+ local complete={};local added=false
  for key,value in pairs(stats or {}) do complete[key]=value end
- if needDps then complete.ITEM_MOD_DAMAGE_PER_SECOND_SHORT=fallback.dps end
- if needMp5 then complete.ITEM_MOD_MANA_REGENERATION_SHORT=fallback.mp5 end
- return complete
+ for key,value in pairs(parsed) do
+  if key=='dps' then
+   if itemStat(complete,'DAMAGE_PER_SECOND')==0 then complete.ITEM_MOD_DAMAGE_PER_SECOND_SHORT=value;added=true end
+  elseif itemStat(complete,key)==0 then complete['ITEM_MOD_'..key..'_SHORT']=value;added=true end
+ end
+ return added and complete or stats
+end
+
+-- Classic items show hit, crit, dodge, parry and block as whole percents, not ratings.
+-- One percent is worth several points of a primary stat, so convert before weighting.
+local percentKeys={MELEE_HIT=7,RANGED_HIT=7,SPELL_HIT=9,MELEE_CRIT=7,RANGED_CRIT=7,SPELL_CRIT=8,DODGE=9,PARRY=8,BLOCK=4}
+function A:UsesPercentRatings()
+ if self.percentRatings==nil then
+  local version=self:Safe(GetBuildInfo);local major=type(version)=='string' and tonumber(version:match('^(%d+)'))
+  self.percentRatings=major==1 or major==nil
+ end
+ return self.percentRatings
+end
+-- Talent hit that covers the stat: Precision, Surefooted, Nature's Guidance and the
+-- school talents of mages, priests and warlocks. Names in English and Russian.
+local hitTalents={
+ {names={'Precision','Точность'},class='ROGUE',kind='melee',per=1},
+ {names={'Surefooted','Твердая поступь','Твёрдая поступь','Уверенная поступь'},class='HUNTER',kind='physical',per=1},
+ {names={"Nature's Guidance",'Покровительство природы','Наставление природы'},class='SHAMAN',kind='all',per=1},
+ {names={'Elemental Precision','Точность стихий','Стихийная точность'},class='MAGE',kind='spell',per=2,schools={FIRE=true,FROST=true}},
+ {names={'Arcane Focus','Средоточие тайной магии','Фокусировка на тайной магии'},class='MAGE',kind='spell',per=2,schools={ARCANE=true}},
+ {names={'Shadow Focus','Средоточие тьмы','Фокусировка на тьме'},class='PRIEST',kind='spell',per=2,schools={SHADOW=true}},
+ {names={'Suppression','Подавление'},class='WARLOCK',kind='spell',per=2,schools={SHADOW=true}},
+}
+function A:TalentHit(profile)
+ local _,class=UnitClass('player');local melee,spell=0,0
+ local numTabs=self:Safe(GetNumTalentTabs) or 0
+ if type(numTabs)~='number' or numTabs<=0 or not GetTalentInfo then return 0,0 end
+ local ranks={}
+ for tab=1,numTabs do for index=1,(self:Safe(GetNumTalents,tab) or 0) do
+  local name,_,_,_,rank=self:Safe(GetTalentInfo,tab,index)
+  if type(name)=='string' and type(rank)=='number' and rank>0 then ranks[name]=rank end
+ end end
+ for _,t in ipairs(hitTalents) do if t.class==class then
+  local rank=0;for _,n in ipairs(t.names) do rank=math.max(rank,ranks[n] or 0) end
+  if rank>0 then
+   local bonus=rank*t.per
+   if t.kind=='melee' or t.kind=='physical' or t.kind=='all' then melee=melee+bonus end
+   if t.kind=='all' or t.kind=='spell' and (not t.schools or profile and profile.school and t.schools[profile.school]) then spell=spell+bonus end
+  end
+ end end
+ return melee,spell
+end
+-- Current hit from worn gear and talents. Hit beyond what same-level and slightly
+-- higher creatures need is worth little, so its weight drops once covered.
+function A:HitCoverage(profile)
+ local key=tostring(profile)
+ local now=self:Safe(GetTime) or 0
+ self.hitCoverage=self.hitCoverage or {}
+ local cached=self.hitCoverage[key]
+ if cached and now-cached.time<5 then return cached.melee,cached.spell end
+ local talentMelee,talentSpell=self:TalentHit(profile)
+ local melee=(tonumber((self:Safe(GetHitModifier))) or 0)+talentMelee
+ local spell=(tonumber((self:Safe(GetSpellHitModifier))) or 0)+talentSpell
+ self.hitCoverage[key]={melee=melee,spell=spell,time=now,talentMelee=talentMelee,talentSpell=talentSpell}
+ return melee,spell
+end
+local hitCap={MELEE_HIT=6,RANGED_HIT=6,SPELL_HIT=5}
+function A:StatWeight(profile,key)
+ local weight=profile.weights[key] or 0
+ if self:UsesPercentRatings() and percentKeys[key] then weight=weight*percentKeys[key] end
+ if hitCap[key] then
+  local melee,spell=self:HitCoverage(profile)
+  local have=key=='SPELL_HIT' and spell or melee
+  if have>=hitCap[key] then weight=weight*.15 end
+ end
+ return weight
 end
 
 function A:ScoreGear(stats,profile,itemClass,slot,level)
@@ -338,9 +444,9 @@ function A:ScoreGear(stats,profile,itemClass,slot,level)
   damage=damage+itemStat(stats,profile.school..'_DAMAGE_DONE')
  end
  local total=dps*dpsWeight
- for key,weight in pairs(profile.weights) do
+ for key in pairs(profile.weights) do
   local value=key=='SPELL_DAMAGE' and damage or key=='HEALING' and healing or weightedStat(stats,key)
-  total=total+value*weight
+  total=total+value*self:StatWeight(profile,key)
  end
  return total
 end
