@@ -10,7 +10,12 @@ A loot atlas, gear finder and character helper for **WoW Forever**: what creatur
 
 ## Что нового в 0.8.1
 
-- **Темы оформления переехали в Quiet Blue.** MobAtlas отвечает за добычу и подбор вещей и выглядит как раньше («Фолиант»). Выбор тем и перестройка интерфейса теперь в аддоне Quiet Blue. Настройки стали короче.
+- **Новый вид окон.** Тёмно-синее стекло с золотыми заголовками и рамками вместо коричневого пергамента: ярче, контрастнее, названия вещей в цветах качества читаются лучше.
+- **Темы оформления переехали в Quiet Blue.** Выбор тем и перестройка интерфейса теперь в аддоне Quiet Blue, а MobAtlas отвечает за добычу и подбор вещей. Настройки стали короче.
+
+Превью оформления, не скриншот из игры. / A design preview, not an in-game screenshot.
+
+![Превью оформления 0.8.1 / Design preview](docs/images/style-preview.webp)
 
 ## Что нового в 0.8.0
 
@@ -22,7 +27,8 @@ A loot atlas, gear finder and character helper for **WoW Forever**: what creatur
 
 ## What’s new in 0.8.1
 
-- **Themes moved to Quiet Blue.** MobAtlas focuses on loot and gear and keeps its original Folio look. Theme choice and interface restyling now live in the Quiet Blue addon. Settings are shorter.
+- **New window look.** Deep blue glass with gold headings and borders instead of brown parchment: brighter, with more contrast, so quality-coloured item names read better.
+- **Themes moved to Quiet Blue.** Theme choice and interface restyling now live in the Quiet Blue addon, and MobAtlas focuses on loot and gear. Settings are shorter.
 
 ## What’s new in 0.8.0
 

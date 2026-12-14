@@ -1,18 +1,21 @@
 local _,A=...
--- MobAtlas window style: the journal ("Фолиант") art. Selectable interface themes live in
--- the Quiet Blue addon now; these hooks stay so every MobAtlas window is skinned one way.
+-- MobAtlas window style: dark slate glass with a warm gold accent (art by tools/generate_style.py).
+-- Selectable interface themes live in the Quiet Blue addon; these hooks keep every MobAtlas
+-- window skinned one way.
 local art='Interface\\AddOns\\MobAtlas\\Art\\'
 local flat='Interface\\Buttons\\WHITE8X8'
+local style=art..'Style\\'
 A.themes={
- folio={name='Фолиант',
-  panel=art..'JournalPanel.tga',book=art..'AtlasBook.tga',button=art..'JournalButton.tga',buttonDown=art..'JournalButtonDown.tga',
-  edge='Interface\\Tooltips\\UI-Tooltip-Border',edgeSize=10,border={.32,.28,.22,.85},accent={.65,.5,.3},
-  title=nil,text=nil,muted=nil,buttonText={.95,.87,.72},row={.42,.34,.24},rowHover={.65,.48,.25},hover={1,.78,.3,.12}},
+ atlas={name='Следопыт',flat=true,
+  panel=style..'Panel.tga',book=style..'Book.tga',button=style..'Button.tga',buttonDown=style..'ButtonDown.tga',
+  edge=flat,edgeSize=1,border={0,0,0,.95},accent={.93,.73,.35},
+  title={1,.84,.46},text={.96,.94,.89},muted={.68,.74,.82},buttonText={1,.93,.78},
+  row={.42,.52,.7},rowHover={.93,.73,.35},hover={.93,.73,.35,.12}},
 }
 A.themed={panels={},buttons={},texts={},rules={},hovers={},rows={}}
 local weak={__mode='k'}
 for _,list in pairs(A.themed) do setmetatable(list,weak) end
-function A:Theme() return self.themes.folio,'folio' end
+function A:Theme() return self.themes.atlas,'atlas' end
 local function applyPanel(f,opts)
  local t=A:Theme()
  local edgeSize=t.flat and 1 or opts.edgeSize or t.edgeSize
@@ -35,7 +38,7 @@ local function applyPanel(f,opts)
   end
  end
 end
--- opts: kind ('panel', 'book'), border (folio border colour), edgeSize, noAccent
+-- opts: kind ('panel', 'book'), border (unused by the flat style), edgeSize, noAccent
 function A:SkinPanel(f,opts)
  opts=opts or {};self.themed.panels[f]=opts;applyPanel(f,opts);return f
 end
